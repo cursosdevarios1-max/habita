@@ -7,8 +7,7 @@ export type ModelSpec = { id: ModelId; fit: 'box' | 'plant' | 'hang'; turn?: num
 const MODELS: Record<string, ModelSpec[]> = {
   armchair: [{ id: 'modern_arm_chair_01', fit: 'box' }],
   coffee_table: [{ id: 'modern_coffee_table_01', fit: 'box', turn: 1 }],
-  // el buró conserva su lámpara de mesa
-  nightstand: [{ id: 'side_table_01', fit: 'box', keep: ['metal', 'light'] }],
+  nightstand: [{ id: 'side_table_01', fit: 'box' }],
   dining_table4: [{ id: 'wooden_table_02', fit: 'box' }],
   dining_table6: [{ id: 'wooden_table_02', fit: 'box' }],
   chair: [{ id: 'dining_chair_02', fit: 'box' }],

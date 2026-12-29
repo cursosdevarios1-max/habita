@@ -4,9 +4,10 @@ Diseña tu espacio en 3D desde el navegador: sube un plano, da las medidas o dib
 
 ![Exterior con cielo](capturas/v3-exterior-con-cielo.jpg)
 
-| Interior | Baño |
+| Sala y cocina | Recámara y baño |
 |---|---|
-| ![Sala](capturas/v3-interior-sala.jpg) | ![Baño](capturas/v3-bano.jpg) |
+| ![Sala](capturas/v3-interior-sala.jpg) | ![Recámara](capturas/v3-recamara.jpg) |
+| ![Cocina](capturas/v3-cocina.jpg) | ![Baño](capturas/v3-bano.jpg) |
 
 ## Qué hace
 

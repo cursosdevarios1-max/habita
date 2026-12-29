@@ -160,7 +160,7 @@ export function shellMesh(req: ShellReq): ShellMesh {
   }
 }
 
-export type FurnPart = { s: string; size: number[]; pos: number[]; rot?: number[]; prof?: number[][]; mat: number; soft: boolean; tile: number; grain: boolean }
+export type FurnPart = { s: string; size: number[]; pos: number[]; rot?: number[]; prof?: number[][]; k?: number[]; mat: number; soft: boolean; tile: number; grain: boolean }
 export type FurnItem = { x: number; y: number; rot: number; lift: number; parts: FurnPart[] }
 
 /** todos los muebles en unas cuantas mallas, una por material */

@@ -12,6 +12,7 @@ pub mod model;
 pub mod path;
 pub mod rooms;
 pub mod shape;
+mod soft;
 
 use wasm_bindgen::prelude::*;
 
@@ -351,7 +352,7 @@ mod tests {
         assert!(m2.groups.iter().any(|g| g.key == mesh::K_CAP));
         assert_eq!(m2.groups.iter().find(|g| g.key == mesh::K_GLASS).map(|g| g.idx.len()).unwrap_or(0), 0);
 
-        let part = |s: &str, mat: u32, soft: bool| mesh::FPart { s: s.into(), size: [0.6, 0.4, 0.5], pos: [0.0, 0.2, 0.0], rot: None, prof: vec![], mat, soft, tile: 0.2, grain: false };
+        let part = |s: &str, mat: u32, soft: bool| mesh::FPart { s: s.into(), size: [0.6, 0.4, 0.5], pos: [0.0, 0.2, 0.0], rot: None, k: vec![], prof: vec![], mat, soft, tile: 0.2, grain: false };
         let item = |x: f64| mesh::FItem { x, y: 1.0, rot: 90.0, lift: 0.005, parts: vec![part("box", 1, true), part("cyl", 2, false), part("box", 1, false)] };
         let f = mesh::furniture(&mesh::FurnReq { items: vec![item(1.0), item(3.0)] });
         assert_eq!(f.groups.len(), 2);
@@ -513,7 +514,7 @@ mod tests {
         let req = mesh::FurnReq {
             items: vec![mesh::FItem {
                 x: 0.0, y: 0.0, rot: 0.0, lift: 0.0,
-                parts: vec![mesh::FPart { s: "pillow".into(), size: [0.6, 0.2, 0.5], pos: [0.0, 0.0, 0.0], rot: None, prof: vec![], mat: 0, soft: true, tile: 1.0, grain: false }],
+                parts: vec![mesh::FPart { s: "pillow".into(), size: [0.6, 0.2, 0.5], pos: [0.0, 0.0, 0.0], rot: None, prof: vec![], k: vec![], mat: 0, soft: true, tile: 1.0, grain: false }],
             }],
         };
         let m = mesh::furniture(&req);
@@ -529,6 +530,38 @@ mod tests {
             let (u, w) = ([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
             let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
             assert!(n[0] * a[0] + n[1] * a[1] + n[2] * a[2] > 0.0);
+        }
+    }
+
+    #[test]
+    fn soft_shapes_face_out_and_keep_their_size() {
+        let path = [[-0.5, -0.3, 0.0, 0.0, 0.0], [-0.5, 0.0, 0.0, 0.0, 0.0], [0.5, 0.0, 0.0, 0.0, 0.0], [0.5, -0.3, 0.0, 0.0, 0.0]];
+        for (kind, size, k, closed, lim) in [
+            ("cushion", [0.7, 0.2, 0.8], vec![0.03, 0.05, 0.004, 3.0, 0.005], true, [0.39, 0.15, 0.44]),
+            ("throw", [0.5, 0.5, 0.18], vec![2.0, 0.2, 0.004], true, [0.26, 0.26, 0.12]),
+            ("cloth", [0.0, 0.012, 0.5], vec![4.0, 0.01], true, [0.55, 0.36, 0.29]),
+            ("drape", [1.6, 0.08, 1.5], vec![0.3, 5.0, 0.045], false, [0.93, 0.4, 0.88]),
+        ] {
+            let m = soft::shape(kind, size, &path, &k).unwrap();
+            let (mut vol, mut bad) = (0.0, 0);
+            for p in &m.pos {
+                assert!((0..3).all(|a| p[a].is_finite() && p[a].abs() < lim[a]), "{kind} se sale: {p:?}");
+            }
+            assert!(m.nor.iter().all(|n| ((n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt() - 1.0).abs() < 1e-6));
+            assert_eq!((m.pos.len(), m.pos.len()), (m.nor.len(), m.uv.len()));
+            for t in m.idx.chunks(3) {
+                let (a, b, c) = (m.pos[t[0] as usize], m.pos[t[1] as usize], m.pos[t[2] as usize]);
+                let (u, w) = ([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
+                let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+                vol += (n[0] * a[0] + n[1] * a[1] + n[2] * a[2]) / 6.0;
+                let q = m.nor[t[0] as usize];
+                bad += (n[0] * q[0] + n[1] * q[1] + n[2] * q[2] < -1e-9) as usize;
+            }
+            assert!(bad * 50 < m.idx.len() / 3, "{kind}: {bad} caras al revés de {}", m.idx.len() / 3);
+            if closed {
+                assert!(vol > 0.0, "{kind}: volumen {vol}");
+            }
+            println!("{kind}: {} triángulos, volumen {vol:.4}", m.idx.len() / 3);
         }
     }
 

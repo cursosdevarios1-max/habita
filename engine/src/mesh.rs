@@ -36,7 +36,7 @@ impl MeshSet {
     }
 }
 
-type V3 = [f64; 3];
+pub type V3 = [f64; 3];
 
 /// Transformación rígida: rotación (por filas) y traslación.
 #[derive(Clone, Copy)]
@@ -367,11 +367,25 @@ pub fn push_loft(g: &mut Group, xf: Xf, prof: &[[f64; 5]], tex: Tex) {
     }
 }
 
+/// Pieza blanda ya calculada: solo se coloca.
+fn push_patch(g: &mut Group, xf: Xf, p: &crate::soft::Patch, tex: Tex) {
+    let s = Sink::new(g, xf, tex);
+    let b = s.base();
+    for ((q, n), uv) in p.pos.iter().zip(&p.nor).zip(&p.uv) {
+        let w = s.xf.point(*q);
+        let wn = s.xf.dir(*n);
+        s.g.pos.extend_from_slice(&[w[0] as f32, w[1] as f32, w[2] as f32]);
+        s.g.nor.extend_from_slice(&[wn[0] as f32, wn[1] as f32, wn[2] as f32]);
+        s.g.uv.extend_from_slice(&[(uv[0] / tex.tile + s.off[0]) as f32, (uv[1] / tex.tile + s.off[1]) as f32]);
+    }
+    s.g.idx.extend(p.idx.iter().map(|i| i + b));
+}
+
 // ---------- muebles ----------
 
 #[derive(Deserialize)]
 pub struct FPart {
-    /// box | cyl | sphere | pillow | loft
+    /// box | cyl | sphere | pillow | loft, o una pieza de `soft`
     pub s: String,
     pub size: V3,
     pub pos: V3,
@@ -380,6 +394,9 @@ pub struct FPart {
     /// anillos de una pieza torneada
     #[serde(default)]
     pub prof: Vec<[f64; 5]>,
+    /// ajustes de una pieza blanda
+    #[serde(default)]
+    pub k: Vec<f64>,
     /// grupo de material que decide la interfaz
     pub mat: u32,
     #[serde(default)]
@@ -423,7 +440,9 @@ pub fn furniture(req: &FurnReq) -> MeshSet {
                 "sphere" => push_sphere(g, xf, p.size, tex),
                 "pillow" => push_pillow(g, xf, p.size, tex),
                 "loft" => push_loft(g, xf, &p.prof, tex),
-                _ => {
+                _ => if let Some(made) = crate::soft::shape(&p.s, p.size, &p.prof, &p.k) {
+                    push_patch(g, xf, &made, tex);
+                } else {
                     let min = p.size[0].min(p.size[1]).min(p.size[2]);
                     if p.soft {
                         push_box(g, xf, p.size, tex, 5, (min * 0.42).min(0.055));

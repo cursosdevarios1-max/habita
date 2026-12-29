@@ -7,7 +7,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { furnitureMesh, SHELL, shellMesh, tour, type FurnItem, type MeshGroup } from '../engine'
-import { defaultMain, groupOf, materialOf, parts, styleOf, type Palette } from '../lib/catalog'
+import { defaultMain, groupOf, kitchenWall, materialOf, parts, styleOf, switchPlate, type Palette, type Part } from '../lib/catalog'
 import { cutMaterial, cutShadow, LOW, tagWalls, WallCut } from '../lib/cut'
 import { log } from '../lib/diag'
 import { fitPoints, framed, freeArea, offsetTo } from '../lib/framing'
@@ -824,38 +824,44 @@ function Shell({ walls, openings, mode, color, center, palette, doorsOpen, outSi
   )
 }
 
-type PartsEntry = { palette: Palette; only: readonly string[] | undefined; item: FurnItem; mats: THREE.Material[] }
+type PartsEntry = { palette: Palette; only: readonly string[] | undefined; top: number; item: FurnItem; mats: THREE.Material[] }
 const partsCache = new WeakMap<Item, PartsEntry>()
 const matIds = new Map<THREE.Material, number>()
 const matById: THREE.Material[] = []
 
+/** cada pieza con su material y la escala de su textura, como las pide el motor */
+function toEngine(list: Part[], main: string, palette: Palette, grp: string, shadow: boolean, mats?: THREE.Material[]): FurnItem['parts'] {
+  return list.map((p) => {
+    const m = materialOf(p.m, main, palette)
+    const f = furnMat(p.m, m, grp, !!p.emissive)
+    let id = matIds.get(f.mat)
+    if (id === undefined) {
+      id = matById.length
+      matIds.set(f.mat, id)
+      matById.push(f.mat)
+    }
+    mats?.push(f.mat)
+    // el bit bajo dice si la pieza proyecta sombra (los tapetes y los vidrios, no)
+    const cast = shadow && m.opacity === undefined
+    return { s: p.s, size: p.size, pos: p.pos, rot: p.rot, prof: p.prof, k: p.k, mat: id * 2 + (cast ? 1 : 0), soft: SOFT.has(p.m), tile: f.kind ? detailTexture(f.kind).size * f.zoom : 1, grain: f.kind === 'wood' }
+  })
+}
+
 /** piezas de un mueble listas para el motor; se guardan por mueble porque al arrastrar solo cambia uno */
-function furnParts(it: Item, palette: Palette, only?: readonly string[]): FurnItem {
+function furnParts(it: Item, palette: Palette, only?: readonly string[], top = it.h): FurnItem {
   const hit = partsCache.get(it)
-  if (hit && hit.palette === palette && hit.only === only) return hit.item
+  if (hit && hit.palette === palette && hit.only === only && hit.top === top) return hit.item
   const isPlant = it.kind === 'plant'
   const main = it.color ?? defaultMain(it.kind, palette)
   const grp = groupOf(it.kind)
   const flat = it.h < 0.05
   const mats: THREE.Material[] = []
-  const ps = parts(it.kind, it.w, it.d, it.h)
-    .filter((p) => (only ? only.includes(p.m) : !isPlant || !p.m.startsWith('plant')))
-    .map((p) => {
-      const m = materialOf(p.m, main, palette)
-      const f = furnMat(p.m, m, grp, !!p.emissive)
-      let id = matIds.get(f.mat)
-      if (id === undefined) {
-        id = matById.length
-        matIds.set(f.mat, id)
-        matById.push(f.mat)
-      }
-      mats.push(f.mat)
-      // el bit bajo dice si la pieza proyecta sombra (los tapetes y los vidrios, no)
-      const cast = !flat && m.opacity === undefined
-      return { s: p.s, size: p.size, pos: p.pos, rot: p.rot, prof: p.prof, mat: id * 2 + (cast ? 1 : 0), soft: SOFT.has(p.m), tile: f.kind ? detailTexture(f.kind).size : 1, grain: f.kind === 'wood' }
-    })
-  const item: FurnItem = { x: it.x, y: it.y, rot: it.rot, lift: flat ? 0.006 : 0.005, parts: ps }
-  partsCache.set(it, { palette, only, item, mats })
+  const list = parts(it.kind, it.w, it.d, it.h)
+    // con modelo escaneado quedan los objetos de encima, puestos a la altura real de su cubierta
+    .filter((p) => (only ? p.deco || only.includes(p.m) : !isPlant || !p.m.startsWith('plant')))
+    .map((p) => (only ? { ...p, pos: [p.pos[0], p.pos[1] + top - it.h, p.pos[2]] as Part['pos'] } : p))
+  const item: FurnItem = { x: it.x, y: it.y, rot: it.rot, lift: flat ? 0.006 : 0.005, parts: toEngine(list, main, palette, grp, !flat, mats) }
+  partsCache.set(it, { palette, only, top, item, mats })
   return item
 }
 
@@ -960,15 +966,46 @@ const FurnModel = memo(function FurnModel({ it, pick, interactive }: { it: Item;
   )
 })
 
-const NO_PARTS: FurnItem['parts'] = []
+const NO_KEYS: readonly string[] = []
+/** altura a la que queda la cubierta de un modelo ya ajustado al mueble */
+function modelTop({ spec, model }: Scan, it: Item): number {
+  if (spec.fit !== 'box') return it.h
+  const s = Math.sqrt((it.w * it.d) / (model.size.x * model.size.z))
+  return model.size.y * Math.min(Math.max(it.h / model.size.y, s * 0.8), s * 1.25)
+}
 
-/** todos los muebles en una malla por material, armada por el motor; el clic se resuelve por triángulo */
-const Furniture = memo(function Furniture({ items, palette, interactive }: { items: Item[]; palette: Palette; interactive: boolean }) {
+type FurnProps = { items: Item[]; palette: Palette; interactive: boolean }
+/**
+ * El mueble que se está moviendo va en su propia malla y los demás se quedan quietos en la suya. Rearmar toda
+ * la casa en cada paso del arrastre costaba más que dibujarla.
+ */
+const Furniture = memo(function Furniture(p: FurnProps) {
+  const last = useRef({ items: p.items, moving: null as string | null, still: p.items })
+  const L = last.current
+  if (L.items !== p.items) {
+    const diff = L.items.length === p.items.length ? p.items.filter((it, i) => it !== L.items[i]) : []
+    const moving = diff.length === 1 ? diff[0].id : null
+    const still = moving ? p.items.filter((i) => i.id !== moving) : p.items
+    const same = still.length === L.still.length && still.every((it, i) => it === L.still[i])
+    last.current = { items: p.items, moving, still: same ? L.still : still }
+  }
+  const { moving, still } = last.current
+  const one = moving ? p.items.filter((i) => i.id === moving) : null
+  return (
+    <>
+      <FurnitureSet {...p} items={still} />
+      {one && <FurnitureSet key="moving" {...p} items={one} />}
+    </>
+  )
+})
+
+/** varios muebles en una malla por material, armada por el motor; el clic se resuelve por triángulo */
+const FurnitureSet = memo(function FurnitureSet({ items, palette, interactive }: { items: Item[]; palette: Palette; interactive: boolean }) {
   const real = useStore((s) => s.scene.real !== false)
   const loaded = usePhVersion()
   // los que tienen modelo escaneado salen de la malla fusionada y se dibujan aparte
   const picks = useMemo(() => items.map((it) => pickModel(it, real)), [items, real, loaded])
-  const groups = useMemo(() => furnitureMesh(items.map((it, i) => (picks[i] ? (picks[i]!.spec.keep ? furnParts(it, palette, picks[i]!.spec.keep) : { x: it.x, y: it.y, rot: it.rot, lift: 0.005, parts: NO_PARTS }) : furnParts(it, palette)))), [items, palette, picks])
+  const groups = useMemo(() => furnitureMesh(items.map((it, i) => (picks[i] ? furnParts(it, palette, picks[i]!.spec.keep ?? NO_KEYS, modelTop(picks[i]!, it)) : furnParts(it, palette)))), [items, palette, picks])
   const geos = useGroupGeometries(groups)
   const nReal = picks.reduce((n, p) => n + (p ? 1 : 0), 0)
   useEffect(() => touchShadows(), [nReal])
@@ -1027,17 +1064,22 @@ const FurnMark = memo(function FurnMark({ it, selected, flag, hl, interactive }:
   )
 })
 
-const FABRIC_GROUPS = new Set(['bed', 'sofa', 'armchair', 'chair'])
-const PLAIN_GROUPS = new Set(['ochair', 'mat', 'bench', 'cardio', 'car'])
+const FABRIC_GROUPS = new Set(['bed', 'sofa', 'armchair', 'chair', 'ochair'])
+const PLAIN_GROUPS = new Set(['mat', 'bench', 'cardio', 'car'])
 /** tela con tejido, madera con veta; lo demás (metal, piedra pulida, laca) queda liso */
-function furnMat(key: string, m: ReturnType<typeof materialOf>, group: string, emissive: boolean): { mat: THREE.Material; kind: DetailKind | null } {
-  if (key === 'glass') return { mat: glassMat(), kind: null }
-  if (m.opacity !== undefined || (emissive && m.emissive)) return { mat: stdMat(m.color, m.rough, m.metal, m.opacity, emissive ? m.emissive : undefined), kind: null }
+function furnMat(key: string, m: ReturnType<typeof materialOf>, group: string, emissive: boolean): { mat: THREE.Material; kind: DetailKind | null; zoom: number } {
+  if (key === 'glass') return { mat: glassMat(), kind: null, zoom: 1 }
+  if (key === 'splash') return { mat: cladMat('wall_tile', 0.16), kind: null, zoom: 1 }
+  if (m.opacity !== undefined || (emissive && m.emissive)) return { mat: stdMat(m.color, m.rough, m.metal, m.opacity, emissive ? m.emissive : undefined), kind: null, zoom: 1 }
   let kind: DetailKind | null = null
   if (key === 'wood' || key === 'woodDark') kind = 'wood'
-  else if (key === 'fabric' || key === 'rug' || key === 'rugLight') kind = 'fabric'
+  else if (key === 'fabric' || key === 'rug' || key === 'rugLight' || key === 'linen') kind = 'fabric'
+  else if ((key === 'white' || key === 'accent') && FABRIC_GROUPS.has(group) && group !== 'ochair') kind = 'fabric'
   else if (key === 'main' || key === 'mainLight') kind = FABRIC_GROUPS.has(group) ? 'fabric' : PLAIN_GROUPS.has(group) ? null : 'wood'
-  return { mat: kind ? surfMatUv(m.color, kind === 'wood' ? Math.min(m.rough, 0.52) : m.rough, kind, m.metal) : stdMat(m.color, m.rough, m.metal), kind }
+  // cada tela con su hilo: el tapete y la manta son gruesos, el tapiz del sofá medio y la sábana fina
+  const zoom = kind === 'wood' ? 0.7 : key.startsWith('rug') ? 3.4 : key === 'accent' ? 2.8 : key === 'main' || key === 'mainLight' ? 2 : 1.4
+  const bump = kind !== 'fabric' ? 1 : key.startsWith('rug') ? 2.6 : key === 'accent' ? 2.2 : key === 'white' ? 0.7 : 1.5
+  return { mat: kind ? surfMatUv(m.color, kind === 'wood' ? Math.min(m.rough, 0.52) : m.rough, kind, m.metal, bump) : stdMat(m.color, m.rough, m.metal), kind, zoom }
 }
 
 const curtains = new Map<number, THREE.MeshStandardMaterial>()
@@ -1264,6 +1306,54 @@ function WarmLamps({ items, glow }: { items: Item[]; glow: number }) {
   return <>{WARM.map((n) => <pointLight key={n} ref={(l) => { refs.current[n] = l }} color="#ffb872" intensity={0} distance={4.2} decay={1.7} />)}</>
 }
 
+/** pegado al muro: si entrara al cálculo de luz, el muro guardaría su sombra y asomaría como un halo */
+const FLUSH = { noBake: true }
+
+/** lo fijo que cuelga de los muros por dentro: alacenas, salpicadero, campana y apagadores */
+const Fittings = memo(function Fittings({ plan, palette, kitchen }: { plan: Plan; palette: Palette; kitchen: boolean }) {
+  const [solid, thin] = useMemo(() => {
+    const out: FurnItem[] = [], flat: FurnItem[] = []
+    if (kitchen) for (const it of plan.items) {
+      const g = groupOf(it.kind)
+      if (g !== 'counter' && g !== 'stove' && g !== 'sink') continue
+      const a = rad(it.rot)
+      const bx = Math.sin(a), by = -Math.cos(a)
+      const back = { x: it.x + (bx * it.d) / 2, y: it.y + (by * it.d) / 2 }
+      for (const wall of plan.walls) {
+        const L = wallLen(wall)
+        const ux = (wall.b.x - wall.a.x) / L, uy = (wall.b.y - wall.a.y) / L
+        if (Math.abs(ux * bx + uy * by) > 0.05) continue
+        const t = (back.x - wall.a.x) * ux + (back.y - wall.a.y) * uy
+        const gap = Math.abs((back.x - wall.a.x) * -uy + (back.y - wall.a.y) * ux) - wall.t / 2
+        if (gap < -0.05 || gap > 0.2 || t < 0 || t > L) continue
+        const over = plan.openings.filter((o) => o.wall === wall.id && Math.abs(o.pos - t) < o.w / 2 + it.w / 2 - 0.02)
+        const list = kitchenWall(g, it.w, it.d, it.h, Math.max(0, gap), wall.h, over.length ? Math.min(...over.map((o) => o.sill)) : null)
+        for (const [to, some] of [[flat, list.filter((p) => g === 'stove' || p.m === 'splash')], [out, list.filter((p) => g !== 'stove' && p.m !== 'splash')]] as const)
+          if (some.length) to.push({ x: it.x, y: it.y, rot: it.rot, lift: 0, parts: toEngine(some, palette.cabinet, palette, 'counter', true) })
+        break
+      }
+    }
+    for (const o of plan.openings) {
+      if (o.kind !== 'door') continue
+      const wall = plan.walls.find((w) => w.id === o.wall)
+      if (!wall) continue
+      const L = wallLen(wall), ux = (wall.b.x - wall.a.x) / L, uy = (wall.b.y - wall.a.y) / L
+      // del lado de la manija; si ahí topa con otro muro o vano, del otro
+      const t = [o.pos + o.w / 2 + 0.17, o.pos - o.w / 2 - 0.17].find((q) => q > 0.14 && q < L - 0.14 && !plan.openings.some((p) => p.id !== o.id && p.wall === o.wall && Math.abs(p.pos - q) < p.w / 2 + 0.1) && !plan.walls.some((w) => w !== wall && [w.a, w.b].some((e) => Math.abs((e.x - wall.a.x) * -uy + (e.y - wall.a.y) * ux) < 0.12 && Math.abs((e.x - wall.a.x) * ux + (e.y - wall.a.y) * uy - q) < w.t / 2 + 0.08)))
+      if (t === undefined) continue
+      for (const s of [1, -1]) flat.push({ x: wall.a.x + ux * t - uy * s * (wall.t / 2), y: wall.a.y + uy * t + ux * s * (wall.t / 2), rot: (Math.atan2(uy, ux) * 180) / Math.PI + (s > 0 ? 0 : 180), lift: 0, parts: toEngine(switchPlate(), '#ffffff', palette, 'outlet', false) })
+    }
+    return [furnitureMesh(out), furnitureMesh(flat)]
+  }, [plan.items, plan.walls, plan.openings, palette, kitchen])
+  const a = useGroupGeometries(solid), b = useGroupGeometries(thin)
+  return (
+    <>
+      {a.map((g) => <mesh key={g.key} geometry={g.geo} material={matById[g.key >> 1]} castShadow={(g.key & 1) === 1} receiveShadow />)}
+      {b.map((g) => <mesh key={g.key} geometry={g.geo} material={matById[g.key >> 1]} receiveShadow userData={FLUSH} />)}
+    </>
+  )
+})
+
 /** cuadros sobre el muro que queda detrás de sofás, camas y comedores; nunca encima de una ventana */
 function WallArt({ plan, palette, H }: { plan: Plan; palette: Palette; H: number }) {
   const list = useMemo(() => {
@@ -1317,7 +1407,7 @@ function WallArt({ plan, palette, H }: { plan: Plan; palette: Palette; H: number
         let m = mats.get(a.seed)
         if (!m) mats.set(a.seed, (m = new THREE.MeshStandardMaterial({ map: artTexture(cols, a.seed), roughness: 0.55 })))
         return (
-          <group key={i} position={[a.x, Math.min(1.62, H - 0.6), a.z]} rotation={[0, a.rot, 0]}>
+          <group key={i} position={[a.x, Math.min(1.62, H - 0.6), a.z]} rotation={[0, a.rot, 0]} userData={FLUSH}>
             <mesh geometry={BOX} material={frame} scale={[a.w, a.h, 0.03]} castShadow />
             <mesh geometry={BOX} material={mount} position={[0, 0, 0.012]} scale={[a.w - 0.035, a.h - 0.035, 0.012]} />
             <mesh position={[0, 0, 0.0195]} material={m}><planeGeometry args={[a.w - 0.15, a.h - 0.17]} /></mesh>
@@ -2129,6 +2219,7 @@ function SceneContent({ compact }: { compact: boolean }) {
           return it.kind === 'plant' || selected || flag || hl ? <FurnMark key={it.id} it={it} selected={selected} flag={flag} hl={hl} interactive={view === '3d'} /> : null
         })}
       {scene.furniture && scene.decor !== false && view !== '3d' && <WallArt plan={plan} palette={palette} H={H} />}
+      {view === 'walk' && <Fittings plan={plan} palette={palette} kitchen={scene.furniture} />}
       {scene.furniture && view === 'walk' && !inside && <WarmLamps items={plan.items} glow={glow} />}
       {view !== '3d' && <Ceilings rooms={rooms} H={H} glow={glow} sunEl={view === 'walk' ? TIME[scene.time].el : undefined} />}
       {view !== '3d' && <Roof plan={plan} rooms={rooms} H={H} terrace={twoLevels} solar={view === 'exterior' && !twoLevels} />}
@@ -2144,7 +2235,7 @@ function SceneContent({ compact }: { compact: boolean }) {
       )}
       {scene.quality && (
         <EffectComposer ref={composer} multisampling={4} enableNormalPass={false}>
-          <N8AO aoRadius={0.55} distanceFalloff={0.8} intensity={inside ? 1.3 : view === 'walk' ? 2.4 : 3} quality="medium" halfRes color="#1d1712" />
+          <N8AO aoRadius={inside ? 0.26 : 0.55} distanceFalloff={inside ? 0.5 : 0.8} intensity={inside ? 1.5 : view === 'walk' ? 2.4 : 3} quality="medium" halfRes color="#1d1712" />
           <Bloom ref={bloom} mipmapBlur intensity={TIME[scene.time].bloom * (view === 'exterior' ? 1 : 0.45)} luminanceThreshold={BLOOM_AT} luminanceSmoothing={0.3} radius={0.72} />
           <Vignette eskil={false} offset={0.2} darkness={sky ? 0.42 : 0} />
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
