@@ -12,6 +12,12 @@ if grep -rqa "$HOME" dist; then
   echo "La compilación contiene la ruta de tu carpeta personal; no se publica." >&2
   exit 1
 fi
+# el minificador de CSS ya perdió una vez el vidrio esmerilado de los paneles: debe salir una regla por cada una escrita
+blur() { grep -ohE '(^|[;{ ])backdrop-filter:' "$@" | wc -l | tr -d ' '; }
+if [ "$(blur src/styles.css)" != "$(blur dist/assets/*.css)" ]; then
+  echo "La compilación perdió reglas backdrop-filter; no se publica." >&2
+  exit 1
+fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cp -R dist/. "$tmp"
