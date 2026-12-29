@@ -14,8 +14,18 @@ Promise.all([loadProjects(), loadEngine()])
     useStore.setState({ projects })
     return App
   })
-  .then((App) => root.render(<StrictMode><App /></StrictMode>))
+  .then((App) =>
+    root.render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    ),
+  )
   .catch((e) => {
     console.error(e)
-    root.render(<div className="boot-error">No se pudo cargar el motor de Habita. Ejecuta <code>npm run engine</code> y recarga.</div>)
+    root.render(
+      <div className="boot-error">
+        No se pudo cargar el motor de Habita. Ejecuta <code>npm run engine</code> y recarga.
+      </div>,
+    )
   })

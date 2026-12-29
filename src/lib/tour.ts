@@ -7,8 +7,10 @@ export type Pose = { x: number; y: number; yaw: number }
 
 const DEG = Math.PI / 180
 /** lo más rápido que gira la mirada, y lo que tarda en alcanzar su rumbo */
-const TURN = 34 * DEG, LAG = 0.85
-const WALK = 0.75, ACCEL = 0.45
+const TURN = 34 * DEG,
+  LAG = 0.85
+const WALK = 0.75,
+  ACCEL = 0.45
 /** hacia dónde se mira al caminar: un punto del camino más adelante, no la dirección del paso */
 const AHEAD = 1.3
 const STEP = 0.05
@@ -32,7 +34,8 @@ type Leg = { pts: Vec2[]; len: number }
 function smoothLeg(raw: Vec2[]): Leg {
   const pts: Vec2[] = []
   for (let i = 0; i + 1 < raw.length; i++) {
-    const a = raw[i], b = raw[i + 1]
+    const a = raw[i],
+      b = raw[i + 1]
     const n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / STEP))
     for (let k = 0; k < n; k++) pts.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n })
   }
@@ -42,7 +45,8 @@ function smoothLeg(raw: Vec2[]): Leg {
   for (let pass = 0; pass < 2; pass++) {
     cur = cur.map((_, i) => {
       const w = Math.min(6, i, cur.length - 1 - i)
-      let x = 0, y = 0
+      let x = 0,
+        y = 0
       for (let k = -w; k <= w; k++) {
         x += cur[i + k].x
         y += cur[i + k].y
@@ -55,17 +59,21 @@ function smoothLeg(raw: Vec2[]): Leg {
 
 const at = (l: Leg, s: number): Vec2 => {
   const f = Math.max(0, Math.min(l.pts.length - 1, s / STEP))
-  const i = Math.floor(f), k = f - i
-  const a = l.pts[i], b = l.pts[Math.min(i + 1, l.pts.length - 1)]
+  const i = Math.floor(f),
+    k = f - i
+  const a = l.pts[i],
+    b = l.pts[Math.min(i + 1, l.pts.length - 1)]
   return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }
 }
 
 /** distancia libre en una dirección, hasta 8 m */
 function reach(p: Vec2, a: number, segs: Seg[]): number {
-  const dx = Math.cos(a), dy = Math.sin(a)
+  const dx = Math.cos(a),
+    dy = Math.sin(a)
   let best = 8
   for (const s of segs) {
-    const ex = s.bx - s.ax, ey = s.by - s.ay
+    const ex = s.bx - s.ax,
+      ey = s.by - s.ay
     const den = dx * ey - dy * ex
     if (Math.abs(den) < 1e-9) continue
     const t = ((s.ax - p.x) * ey - (s.ay - p.y) * ex) / den
@@ -79,7 +87,8 @@ function reach(p: Vec2, a: number, segs: Seg[]): number {
 export function bestView(p: Vec2, segs: Seg[]): { yaw: number; sweep: number } {
   const N = 36
   const d = Array.from({ length: N }, (_, i) => reach(p, (i / N) * Math.PI * 2, segs))
-  let yaw = 0, top = -1
+  let yaw = 0,
+    top = -1
   for (let i = 0; i < N; i++) {
     let s = 0
     for (let k = -4; k <= 4; k++) s += d[(i + k + N) % N] * (1 - Math.abs(k) / 6)
@@ -105,9 +114,14 @@ export class Tour {
   private from = 0
   done = false
 
-  constructor(data: TourData, segs: Seg[], public pose: Pose) {
+  constructor(
+    data: TourData,
+    segs: Seg[],
+    public pose: Pose,
+  ) {
     this.stops = data.stops.map((s) => ({ p: { x: s.x, y: s.y }, ...bestView({ x: s.x, y: s.y }, segs) }))
-    for (let i = 0; i + 1 < data.stops.length; i++) this.legs.push(smoothLeg(data.points.slice(data.stops[i].idx, data.stops[i + 1].idx + 1)))
+    for (let i = 0; i + 1 < data.stops.length; i++)
+      this.legs.push(smoothLeg(data.points.slice(data.stops[i].idx, data.stops[i + 1].idx + 1)))
     this.pose.x = this.stops[0].p.x
     this.pose.y = this.stops[0].p.y
     this.enter(0)

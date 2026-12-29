@@ -59,7 +59,8 @@ function meanOf(t: THREE.Texture | null): [number, number, number] {
 
 // ---------- cielo en una cuadrícula ----------
 
-const SKY_W = 64, SKY_H = 32
+const SKY_W = 64,
+  SKY_H = 32
 /** radiancia del cielo por dirección, escalada para que el suelo reciba `target` */
 export function skyGrid(env: LiveEnv, target: number, sunE: number[] = [0, 0, 0]): { data: Float32Array; e: number[] } {
   const out = new Float32Array(SKY_W * SKY_H * 3)
@@ -74,15 +75,18 @@ export function skyGrid(env: LiveEnv, target: number, sunE: number[] = [0, 0, 0]
       const o = (j * SKY_W + i) * 3
       if (el <= 0) continue
       if (hdr) {
-        const u = (((i + 0.5) / SKY_W - 0.5 + env.turn / (Math.PI * 2)) % 1 + 1) % 1
-        const x0 = Math.floor(u * hdr.width), y0 = Math.floor((1 - (el / Math.PI + 0.5)) * hdr.height)
-        const nx = Math.ceil(hdr.width / SKY_W), ny = Math.ceil(hdr.height / SKY_H)
+        const u = ((((i + 0.5) / SKY_W - 0.5 + env.turn / (Math.PI * 2)) % 1) + 1) % 1
+        const x0 = Math.floor(u * hdr.width),
+          y0 = Math.floor((1 - (el / Math.PI + 0.5)) * hdr.height)
+        const nx = Math.ceil(hdr.width / SKY_W),
+          ny = Math.ceil(hdr.height / SKY_H)
         let n = 0
-        for (let y = -(ny >> 1); y < ny >> 1; y += 2) for (let x = -(nx >> 1); x < nx >> 1; x += 2) {
-          const q = (Math.min(hdr.height - 1, Math.max(0, y0 + y)) * hdr.width + ((x0 + x + hdr.width) % hdr.width)) * 4
-          for (let k = 0; k < 3; k++) out[o + k] += half(hdr.data[q + k])
-          n++
-        }
+        for (let y = -(ny >> 1); y < ny >> 1; y += 2)
+          for (let x = -(nx >> 1); x < nx >> 1; x += 2) {
+            const q = (Math.min(hdr.height - 1, Math.max(0, y0 + y)) * hdr.width + ((x0 + x + hdr.width) % hdr.width)) * 4
+            for (let k = 0; k < 3; k++) out[o + k] += half(hdr.data[q + k])
+            n++
+          }
         for (let k = 0; k < 3; k++) out[o + k] /= n
       } else {
         const h = Math.sin(el)
@@ -108,7 +112,8 @@ export function skyGrid(env: LiveEnv, target: number, sunE: number[] = [0, 0, 0]
 const STEP = 0.1
 type Mask = { x0: number; z0: number; nx: number; nz: number; data: Uint8Array }
 function roomMask(rooms: Room[], b: BakeInput['bounds']): Mask {
-  const nx = Math.ceil((b.x1 - b.x0) / STEP) + 1, nz = Math.ceil((b.z1 - b.z0) / STEP) + 1
+  const nx = Math.ceil((b.x1 - b.x0) / STEP) + 1,
+    nz = Math.ceil((b.z1 - b.z0) / STEP) + 1
   const data = new Uint8Array(nx * nz)
   rooms.forEach((r, ri) => {
     const p = r.poly
@@ -116,18 +121,21 @@ function roomMask(rooms: Room[], b: BakeInput['bounds']): Mask {
       const z = b.z0 + (j + 0.5) * STEP
       const xs: number[] = []
       for (let i = 0; i < p.length; i++) {
-        const a = p[i], c = p[(i + 1) % p.length]
+        const a = p[i],
+          c = p[(i + 1) % p.length]
         if (a.y > z !== c.y > z) xs.push(a.x + ((z - a.y) / (c.y - a.y)) * (c.x - a.x))
       }
       xs.sort((a, c) => a - c)
       for (let k = 0; k + 1 < xs.length; k += 2)
-        for (let i = Math.max(0, Math.ceil((xs[k] - b.x0) / STEP - 0.5)); i < nx && b.x0 + (i + 0.5) * STEP <= xs[k + 1]; i++) data[j * nx + i] = 1 + (ri % 250)
+        for (let i = Math.max(0, Math.ceil((xs[k] - b.x0) / STEP - 0.5)); i < nx && b.x0 + (i + 0.5) * STEP <= xs[k + 1]; i++)
+          data[j * nx + i] = 1 + (ri % 250)
     }
   })
   return { x0: b.x0, z0: b.z0, nx, nz, data }
 }
 const roomAt = (m: Mask, x: number, z: number) => {
-  const i = Math.floor((x - m.x0) / STEP), j = Math.floor((z - m.z0) / STEP)
+  const i = Math.floor((x - m.x0) / STEP),
+    j = Math.floor((z - m.z0) / STEP)
   return i < 0 || j < 0 || i >= m.nx || j >= m.nz ? 0 : m.data[j * m.nx + i]
 }
 
@@ -145,7 +153,13 @@ function collect(scene: THREE.Scene) {
     if (!o.visible || o.userData.noBake) return
     const m = o as THREE.Mesh
     const mat = m.material as THREE.MeshStandardMaterial
-    if (m.isMesh && !(m as THREE.InstancedMesh).isInstancedMesh && !Array.isArray(mat) && mat.isMeshStandardMaterial && m.geometry.attributes.position) {
+    if (
+      m.isMesh &&
+      !(m as THREE.InstancedMesh).isInstancedMesh &&
+      !Array.isArray(mat) &&
+      mat.isMeshStandardMaterial &&
+      m.geometry.attributes.position
+    ) {
       if (m.userData.lm) lit.push(m)
       const glow = mat.emissiveIntensity * Math.max(mat.emissive.r, mat.emissive.g, mat.emissive.b)
       if (!(mat.transparent && mat.opacity < 0.9) && glow < 0.3) {
@@ -156,12 +170,15 @@ function collect(scene: THREE.Scene) {
     for (const c of o.children) visit(c)
   }
   visit(scene)
-  const tris = new Float32Array(n * 9), albedo = new Float32Array(n * 3), flags = new Uint8Array(n)
+  const tris = new Float32Array(n * 9),
+    albedo = new Float32Array(n * 3),
+    flags = new Uint8Array(n)
   let t = 0
   for (const m of meshes) {
     if (m.userData.lm) start[lit.indexOf(m)] = t
     const mat = m.material as THREE.MeshStandardMaterial
-    const pos = m.geometry.attributes.position, idx = m.geometry.index
+    const pos = m.geometry.attributes.position,
+      idx = m.geometry.index
     const e = m.matrixWorld.elements
     const mean = meanOf(mat.map)
     // un metal casi no devuelve luz difusa, pero sí la refleja: cuenta como un gris de su color
@@ -173,7 +190,9 @@ function collect(scene: THREE.Scene) {
       for (let k = 0; k < 3; k++) {
         const q = i * 3 + (flip && k ? 3 - k : k)
         const v = idx ? idx.getX(q) : q
-        const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v)
+        const x = pos.getX(v),
+          y = pos.getY(v),
+          z = pos.getZ(v)
         const o = t * 9 + k * 3
         tris[o] = e[0] * x + e[4] * y + e[8] * z + e[12]
         tris[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]
@@ -189,18 +208,51 @@ function collect(scene: THREE.Scene) {
 // ---------- reparto de la textura ----------
 
 type Comp = { mesh: number; verts: number[]; tris: number[]; ids: number[]; u0: number; v0: number; u1: number; v1: number }
-type Chart = { n: THREE.Vector3; ua: THREE.Vector3; va: THREE.Vector3; off: number; u0: number; v0: number; u1: number; v1: number; comps: Comp[]; nu: number; nv: number; x: number; y: number }
-type Atlas = { w: number; h: number; pts: Float32Array; at: Uint32Array; room: Uint32Array; attrs: Float32Array[]; /** recorte de cada triángulo y cómo se llega a él desde el mundo */ chart: Uint32Array; map: Float32Array }
+type Chart = {
+  n: THREE.Vector3
+  ua: THREE.Vector3
+  va: THREE.Vector3
+  off: number
+  u0: number
+  v0: number
+  u1: number
+  v1: number
+  comps: Comp[]
+  nu: number
+  nv: number
+  x: number
+  y: number
+}
+type Atlas = {
+  w: number
+  h: number
+  pts: Float32Array
+  at: Uint32Array
+  room: Uint32Array
+  attrs: Float32Array[]
+  /** recorte de cada triángulo y cómo se llega a él desde el mundo */ chart: Uint32Array
+  map: Float32Array
+}
 
 /** metros por punto de luz: el piso lleva las sombras de los muebles y pide más detalle que el techo */
 const DENS = { floor: 0.045, wall: 0.06, ceil: 0.09 }
 
 /** ¿el punto cae dentro del macizo de un muro? (en los vanos, no) */
-export type Solid = { x: number; z: number; ux: number; uz: number; l: number; t: number; h: number; ops: { a: number; b: number; y0: number; y1: number }[] }
+export type Solid = {
+  x: number
+  z: number
+  ux: number
+  uz: number
+  l: number
+  t: number
+  h: number
+  ops: { a: number; b: number; y0: number; y1: number }[]
+}
 function buried(solids: Solid[], x: number, y: number, z: number): boolean {
   for (const w of solids) {
     if (y > w.h) continue
-    const dx = x - w.x, dz = z - w.z
+    const dx = x - w.x,
+      dz = z - w.z
     if (Math.abs(dz * w.ux - dx * w.uz) > w.t / 2 + 0.008) continue
     const at = dx * w.ux + dz * w.uz
     if (at < -w.t / 2 || at > w.l + w.t / 2) continue
@@ -213,10 +265,16 @@ function layout(lit: THREE.Mesh[], start: number[], count: number, mask: Mask, H
   const groups = new Map<string, Chart[]>()
   const attrs: Float32Array[] = []
   const data = lit.map((m, mi) => {
-    const pos = m.geometry.attributes.position, nor = m.geometry.attributes.normal, idx = m.geometry.index!
+    const pos = m.geometry.attributes.position,
+      nor = m.geometry.attributes.normal,
+      idx = m.geometry.index!
     const P = new Float32Array(pos.count * 3)
-    const v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(m.matrixWorld)
-    for (let i = 0; i < pos.count; i++) v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld).toArray(P, i * 3)
+    const v = new THREE.Vector3(),
+      nm = new THREE.Matrix3().getNormalMatrix(m.matrixWorld)
+    for (let i = 0; i < pos.count; i++)
+      v.fromBufferAttribute(pos, i)
+        .applyMatrix4(m.matrixWorld)
+        .toArray(P, i * 3)
     attrs.push(new Float32Array(pos.count * 2))
     // piezas sueltas: vértices unidos por triángulos
     const root = new Int32Array(pos.count).map((_, i) => i)
@@ -255,15 +313,23 @@ function layout(lit: THREE.Mesh[], start: number[], count: number, mask: Mask, H
       const c: Comp = { mesh: mi, verts, tris, ids, u0: Infinity, v0: Infinity, u1: -Infinity, v1: -Infinity }
       for (const i of verts) {
         v.fromArray(P, i * 3)
-        const a = ua.dot(v), b = va.dot(v)
-        c.u0 = Math.min(c.u0, a); c.u1 = Math.max(c.u1, a); c.v0 = Math.min(c.v0, b); c.v1 = Math.max(c.v1, b)
+        const a = ua.dot(v),
+          b = va.dot(v)
+        c.u0 = Math.min(c.u0, a)
+        c.u1 = Math.max(c.u1, a)
+        c.v0 = Math.min(c.v0, b)
+        c.v1 = Math.max(c.v1, b)
       }
       if (c.u1 - c.u0 < 0.004 || c.v1 - c.v0 < 0.004) continue
       // solo lo que da hacia adentro
       let inner = false
       for (let i = 0; i < 35 && !inner; i++) {
-        const fu = ((i % 7) + 0.5) / 7, fv = (Math.floor(i / 7) + 0.5) / 5
-        v.copy(n).multiplyScalar(off + 0.08).addScaledVector(ua, c.u0 + (c.u1 - c.u0) * fu).addScaledVector(va, c.v0 + (c.v1 - c.v0) * fv)
+        const fu = ((i % 7) + 0.5) / 7,
+          fv = (Math.floor(i / 7) + 0.5) / 5
+        v.copy(n)
+          .multiplyScalar(off + 0.08)
+          .addScaledVector(ua, c.u0 + (c.u1 - c.u0) * fu)
+          .addScaledVector(va, c.v0 + (c.v1 - c.v0) * fv)
         inner = v.y > -0.02 && v.y < H + 0.02 && roomAt(mask, v.x, v.z) > 0
       }
       if (!inner) continue
@@ -277,16 +343,21 @@ function layout(lit: THREE.Mesh[], start: number[], count: number, mask: Mask, H
   // las piezas que se tocan en un mismo plano comparten recorte: un muro con ventana no lleva costuras
   const charts: Chart[] = []
   for (const g of groups.values()) {
-    for (let again = true; again; ) {
+    for (let again = true; again;) {
       again = false
-      for (let i = 0; i < g.length; i++) for (let j = g.length - 1; j > i; j--) {
-        const a = g[i], b = g[j]
-        if (a.u0 > b.u1 + 0.02 || b.u0 > a.u1 + 0.02 || a.v0 > b.v1 + 0.02 || b.v0 > a.v1 + 0.02) continue
-        a.u0 = Math.min(a.u0, b.u0); a.v0 = Math.min(a.v0, b.v0); a.u1 = Math.max(a.u1, b.u1); a.v1 = Math.max(a.v1, b.v1)
-        a.comps.push(...b.comps)
-        g.splice(j, 1)
-        again = true
-      }
+      for (let i = 0; i < g.length; i++)
+        for (let j = g.length - 1; j > i; j--) {
+          const a = g[i],
+            b = g[j]
+          if (a.u0 > b.u1 + 0.02 || b.u0 > a.u1 + 0.02 || a.v0 > b.v1 + 0.02 || b.v0 > a.v1 + 0.02) continue
+          a.u0 = Math.min(a.u0, b.u0)
+          a.v0 = Math.min(a.v0, b.v0)
+          a.u1 = Math.max(a.u1, b.u1)
+          a.v1 = Math.max(a.v1, b.v1)
+          a.comps.push(...b.comps)
+          g.splice(j, 1)
+          again = true
+        }
     }
     charts.push(...g)
   }
@@ -299,7 +370,9 @@ function layout(lit: THREE.Mesh[], start: number[], count: number, mask: Mask, H
   }
   charts.sort((a, b) => b.nv - a.nv)
   const w = area > 700_000 ? 2048 : 1024
-  let x = 0, y = 0, row = 0
+  let x = 0,
+    y = 0,
+    row = 0
   for (const c of charts) {
     if (x + c.nu + 1 > w) {
       x = 0
@@ -313,15 +386,23 @@ function layout(lit: THREE.Mesh[], start: number[], count: number, mask: Mask, H
   }
   const h = Math.max(1, y + row)
   const id = new Uint32Array(w * h)
-  const pts: number[] = [], at: number[] = [], room: number[] = []
+  const pts: number[] = [],
+    at: number[] = [],
+    room: number[] = []
   const p = new THREE.Vector3()
-  const chart = new Uint32Array(count), map = new Float32Array(charts.length * 8)
+  const chart = new Uint32Array(count),
+    map = new Float32Array(charts.length * 8)
   charts.forEach((c, ci) => {
-    const du = (c.u1 - c.u0) / (c.nu - 1), dv = (c.v1 - c.v0) / (c.nv - 1)
-    map.set([c.ua.x / du, c.ua.y / du, c.ua.z / du, c.x + 0.5 - c.u0 / du, c.va.x / dv, c.va.y / dv, c.va.z / dv, c.y + 0.5 - c.v0 / dv], ci * 8)
+    const du = (c.u1 - c.u0) / (c.nu - 1),
+      dv = (c.v1 - c.v0) / (c.nv - 1)
+    map.set(
+      [c.ua.x / du, c.ua.y / du, c.ua.z / du, c.x + 0.5 - c.u0 / du, c.va.x / dv, c.va.y / dv, c.va.z / dv, c.y + 0.5 - c.v0 / dv],
+      ci * 8,
+    )
     for (const k of c.comps) {
       for (const t of k.ids) chart[t] = ci + 1
-      const P = data[k.mesh], A = attrs[k.mesh]
+      const P = data[k.mesh],
+        A = attrs[k.mesh]
       const uv = (i: number): [number, number] => {
         p.fromArray(P, i * 3)
         return [(c.ua.dot(p) - c.u0) / du, (c.va.dot(p) - c.v0) / dv]
@@ -332,32 +413,41 @@ function layout(lit: THREE.Mesh[], start: number[], count: number, mask: Mask, H
         A[i * 2] = 1 + (c.x + 0.5 + a) / w
         A[i * 2 + 1] = 1 + (c.y + 0.5 + b) / h
       }
-      const iu = Math.min(0.005, (k.u1 - k.u0) * 0.3), iv = Math.min(0.005, (k.v1 - k.v0) * 0.3)
+      const iu = Math.min(0.005, (k.u1 - k.u0) * 0.3),
+        iv = Math.min(0.005, (k.v1 - k.v0) * 0.3)
       for (let t = 0; t < k.tris.length; t += 3) {
-        const [ax, ay] = uv(k.tris[t]), [bx, by] = uv(k.tris[t + 1]), [cx, cy] = uv(k.tris[t + 2])
+        const [ax, ay] = uv(k.tris[t]),
+          [bx, by] = uv(k.tris[t + 1]),
+          [cx, cy] = uv(k.tris[t + 2])
         const det = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
         if (Math.abs(det) < 1e-9) continue
         // margen de medio punto: las orillas también quedan cubiertas
         const E = 0.5
-        const la = E / Math.max(1e-6, Math.abs(det) / Math.hypot(cx - bx, cy - by)), lb = E / Math.max(1e-6, Math.abs(det) / Math.hypot(cx - ax, cy - ay)), lc = E / Math.max(1e-6, Math.abs(det) / Math.hypot(bx - ax, by - ay))
-        const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - E)), x1 = Math.min(c.nu - 1, Math.floor(Math.max(ax, bx, cx) + E))
-        const y0 = Math.max(0, Math.ceil(Math.min(ay, by, cy) - E)), y1 = Math.min(c.nv - 1, Math.floor(Math.max(ay, by, cy) + E))
-        for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
-          const o = (c.y + j) * w + c.x + i
-          if (id[o]) continue
-          const s = ((i - ax) * (cy - ay) - (cx - ax) * (j - ay)) / det
-          const r = ((bx - ax) * (j - ay) - (i - ax) * (by - ay)) / det
-          if (s < -lb || r < -lc || 1 - s - r < -la) continue
-          const u = Math.min(k.u1 - iu, Math.max(k.u0 + iu, c.u0 + i * du)), vv = Math.min(k.v1 - iv, Math.max(k.v0 + iv, c.v0 + j * dv))
-          p.copy(c.n).multiplyScalar(c.off).addScaledVector(c.ua, u).addScaledVector(c.va, vv)
-          // metido en el muro de al lado guardaría un cero que oscurece la esquina: se rellena con lo de junto
-          if (buried(solids, p.x + c.n.x * 0.012, p.y + c.n.y * 0.004, p.z + c.n.z * 0.012)) continue
-          const rm = roomAt(mask, p.x + c.n.x * 0.08, p.z + c.n.z * 0.08)
-          id[o] = (ci + 1) * 256 + rm
-          pts.push(p.x, p.y, p.z, c.n.x, c.n.y, c.n.z)
-          at.push(o)
-          room.push(id[o])
-        }
+        const la = E / Math.max(1e-6, Math.abs(det) / Math.hypot(cx - bx, cy - by)),
+          lb = E / Math.max(1e-6, Math.abs(det) / Math.hypot(cx - ax, cy - ay)),
+          lc = E / Math.max(1e-6, Math.abs(det) / Math.hypot(bx - ax, by - ay))
+        const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - E)),
+          x1 = Math.min(c.nu - 1, Math.floor(Math.max(ax, bx, cx) + E))
+        const y0 = Math.max(0, Math.ceil(Math.min(ay, by, cy) - E)),
+          y1 = Math.min(c.nv - 1, Math.floor(Math.max(ay, by, cy) + E))
+        for (let j = y0; j <= y1; j++)
+          for (let i = x0; i <= x1; i++) {
+            const o = (c.y + j) * w + c.x + i
+            if (id[o]) continue
+            const s = ((i - ax) * (cy - ay) - (cx - ax) * (j - ay)) / det
+            const r = ((bx - ax) * (j - ay) - (i - ax) * (by - ay)) / det
+            if (s < -lb || r < -lc || 1 - s - r < -la) continue
+            const u = Math.min(k.u1 - iu, Math.max(k.u0 + iu, c.u0 + i * du)),
+              vv = Math.min(k.v1 - iv, Math.max(k.v0 + iv, c.v0 + j * dv))
+            p.copy(c.n).multiplyScalar(c.off).addScaledVector(c.ua, u).addScaledVector(c.va, vv)
+            // metido en el muro de al lado guardaría un cero que oscurece la esquina: se rellena con lo de junto
+            if (buried(solids, p.x + c.n.x * 0.012, p.y + c.n.y * 0.004, p.z + c.n.z * 0.012)) continue
+            const rm = roomAt(mask, p.x + c.n.x * 0.08, p.z + c.n.z * 0.08)
+            id[o] = (ci + 1) * 256 + rm
+            pts.push(p.x, p.y, p.z, c.n.x, c.n.y, c.n.z)
+            at.push(o)
+            room.push(id[o])
+          }
       }
     }
   })
@@ -449,14 +539,31 @@ let pool: Pool | null = null
  * Rayos por punto en cada vuelta. Primero las sondas, con el camino de luz entero: son pocas y sirven de memoria
  * para que cada punto de la textura siga un solo rebote. La primera textura sale en un segundo; las otras dos la afinan.
  */
-const ROUNDS = [{ spp: 5, probe: 0, clean: 5 }, { spp: 16, probe: 128, clean: 4 }, { spp: 56, probe: 256, clean: 3 }]
+const ROUNDS = [
+  { spp: 5, probe: 0, clean: 5 },
+  { spp: 16, probe: 128, clean: 4 },
+  { spp: 56, probe: 256, clean: 3 },
+]
 const FIRST_PROBES = 40
 /** un punto que ve muros por dentro está metido en uno: no cuenta y toma la luz de al lado */
 const BAD = 0.12
-const PROBE_STEP = 0.55, PROBE_Y = [0.12, 0.55, 1.05, 1.7, 2.35]
+const PROBE_STEP = 0.55,
+  PROBE_Y = [0.12, 0.55, 1.05, 1.7, 2.35]
 const CHUNK = 1500
 
-type Light = { atlas: THREE.DataTexture; sh: THREE.Data3DTexture; n: THREE.Vector3; min: THREE.Vector3; max: THREE.Vector3; box0: THREE.Vector3; box1: THREE.Vector3; e0: Float32Array; ok: Uint8Array; attrs: Float32Array[]; round: number }
+type Light = {
+  atlas: THREE.DataTexture
+  sh: THREE.Data3DTexture
+  n: THREE.Vector3
+  min: THREE.Vector3
+  max: THREE.Vector3
+  box0: THREE.Vector3
+  box1: THREE.Vector3
+  e0: Float32Array
+  ok: Uint8Array
+  attrs: Float32Array[]
+  round: number
+}
 
 const cache = new Map<string, Light>()
 const KEEP = 4
@@ -472,7 +579,8 @@ function remember(key: string, l: Light) {
 }
 
 function hash(...parts: (Float32Array | Uint8Array | string)[]): string {
-  let a = 0x811c9dc5, b = 0x1b873593
+  let a = 0x811c9dc5,
+    b = 0x1b873593
   for (const p of parts) {
     const s = typeof p === 'string' ? new TextEncoder().encode(p) : p
     const u = s instanceof Float32Array ? new Uint32Array(s.buffer, s.byteOffset, s.length) : s
@@ -506,10 +614,20 @@ export class RoomLight {
     const { tris, albedo, flags, lit, start } = collect(inp.scene)
     if (!lit.length) return
     const mask = roomMask(inp.rooms, inp.bounds)
-    const sky = skyGrid(inp.env, inp.skyE, inp.sun.e.map((v) => v * Math.max(0, inp.sun.dir[1])))
+    const sky = skyGrid(
+      inp.env,
+      inp.skyE,
+      inp.sun.e.map((v) => v * Math.max(0, inp.sun.dir[1])),
+    )
     const cfg = JSON.stringify({
-      sun: inp.sun, spots: inp.spots, lamps: inp.lamps, portals: inp.portals,
-      mask: { x0: mask.x0, z0: mask.z0, step: STEP, nx: mask.nx, nz: mask.nz, h: inp.H }, sky_w: SKY_W, sky_h: SKY_H, sky_e: sky.e,
+      sun: inp.sun,
+      spots: inp.spots,
+      lamps: inp.lamps,
+      portals: inp.portals,
+      mask: { x0: mask.x0, z0: mask.z0, step: STEP, nx: mask.nx, nz: mask.nz, h: inp.H },
+      sky_w: SKY_W,
+      sky_h: SKY_H,
+      sky_e: sky.e,
     })
     const key = hash(tris, albedo, mask.data, sky.data, cfg)
     this.lit = lit.map((mesh) => ({ mesh, geo: mesh.geometry }))
@@ -531,37 +649,49 @@ export class RoomLight {
     this.assign(at.attrs)
     const n = at.at.length
     const { x0, x1, z0, z1 } = inp.bounds
-    const nx = Math.max(2, Math.round((x1 - x0) / PROBE_STEP) + 1), nz = Math.max(2, Math.round((z1 - z0) / PROBE_STEP) + 1), ny = PROBE_Y.length
+    const nx = Math.max(2, Math.round((x1 - x0) / PROBE_STEP) + 1),
+      nz = Math.max(2, Math.round((z1 - z0) / PROBE_STEP) + 1),
+      ny = PROBE_Y.length
     const pp = new Float32Array(nx * ny * nz * 3)
     const ys = PROBE_Y.map((y) => (y / 2.6) * inp.H)
     // las alturas van parejas en la textura: el shader las recorre linealmente entre la primera y la última
     const yAt = (j: number) => ys[0] + ((ys[ny - 1] - ys[0]) * j) / (ny - 1)
-    for (let k = 0, o = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, o += 3) pp.set([x0 + ((x1 - x0) * i) / (nx - 1), yAt(j), z0 + ((z1 - z0) * k) / (nz - 1)], o)
-    const min = new THREE.Vector3(x0, ys[0], z0), max = new THREE.Vector3(x1, ys[ny - 1], z1)
+    for (let k = 0, o = 0; k < nz; k++)
+      for (let j = 0; j < ny; j++)
+        for (let i = 0; i < nx; i++, o += 3) pp.set([x0 + ((x1 - x0) * i) / (nx - 1), yAt(j), z0 + ((z1 - z0) * k) / (nz - 1)], o)
+    const min = new THREE.Vector3(x0, ys[0], z0),
+      max = new THREE.Vector3(x1, ys[ny - 1], z1)
     const inside = new Uint8Array(nx * ny * nz)
     for (let i = 0; i < inside.length; i++) inside[i] = roomAt(mask, pp[i * 3], pp[i * 3 + 2]) ? 1 : 0
     if (import.meta.env.DEV) this.dump = { tris, albedo, flags, sky: sky.data, inside: mask.data, cfg, pts: at.pts, probes: pp }
     pool.start({ tris, albedo, flags, sky: sky.data, inside: mask.data, cfg, chart: at.chart, map: at.map, w: at.w })
     this.stats = { ms: [], texels: n, tris: flags.length, prep: performance.now() - t0 }
-    const mean = new Float32Array(n * 3), vari = new Float32Array(n), bad = new Float32Array(n)
+    const mean = new Float32Array(n * 3),
+      vari = new Float32Array(n),
+      bad = new Float32Array(n)
     const psum = new Float32Array(inside.length * 13)
-    let seen = 0, pseen = 0
-    let total = 0, ptotal = 0
+    let seen = 0,
+      pseen = 0
+    let total = 0,
+      ptotal = 0
     const grid = [nx, ny, nz]
     let sh = new Float32Array(0)
 
     /** reparte las sondas y avisa al terminar */
     const probes = (spp: number, then: () => void) => {
       if (!spp) return then()
-      const prev = ptotal, next = (ptotal += spp)
+      const prev = ptotal,
+        next = (ptotal += spp)
       let left = 0
       for (let a = 0; a < inside.length; a += 100) {
         const pts = pp.slice(a * 3, Math.min(inside.length, a + 100) * 3)
         left++
         pool!.push({
-          job: { t: 'probes', run: pool!.run, id: a, pts, spp, seed: pseen + a * 7 + 1 }, move: [pts.buffer],
+          job: { t: 'probes', run: pool!.run, id: a, pts, spp, seed: pseen + a * 7 + 1 },
+          move: [pts.buffer],
           done: (out) => {
-            const wa = prev / next, wb = spp / next
+            const wa = prev / next,
+              wb = spp / next
             for (let i = 0, o = a * 13; i < out.length; i += 28, o += 13) {
               for (let k = 0; k < 12; k++) psum[o + k] = psum[o + k] * wa + out[i + k] * wb
               psum[o + 12] = psum[o + 12] * wa + out[i + 27] * wb
@@ -577,15 +707,18 @@ export class RoomLight {
       pool!.pump()
     }
     const texels = (spp: number, then: () => void) => {
-      const prev = total, next = (total += spp)
+      const prev = total,
+        next = (total += spp)
       let left = 0
       for (let a = 0; a < n; a += CHUNK) {
         const pts = at.pts.slice(a * 6, Math.min(n, a + CHUNK) * 6)
         left++
         pool!.push({
-          job: { t: 'texels', run: pool!.run, id: a, pts, spp, seed: seen + a * 7 + 1 }, move: [pts.buffer],
+          job: { t: 'texels', run: pool!.run, id: a, pts, spp, seed: seen + a * 7 + 1 },
+          move: [pts.buffer],
           done: (out) => {
-            const wa = prev / next, wb = spp / next
+            const wa = prev / next,
+              wb = spp / next
             for (let i = 0, o = a; i < out.length; i += 5, o++) {
               for (let k = 0; k < 3; k++) mean[o * 3 + k] = mean[o * 3 + k] * wa + out[i + k] * wb
               vari[o] = vari[o] * wa * wa + out[i + 3] * wb * wb
@@ -599,7 +732,8 @@ export class RoomLight {
       pool!.pump()
     }
     const clean = (passes: number, then: (out: Float32Array) => void) => {
-      const px = new Float32Array(at.w * at.h * 4), id = new Uint32Array(at.w * at.h)
+      const px = new Float32Array(at.w * at.h * 4),
+        id = new Uint32Array(at.w * at.h)
       for (let i = 0; i < n; i++) {
         const o = at.at[i]
         if (bad[i] > BAD) continue
@@ -613,25 +747,37 @@ export class RoomLight {
       pool!.pump()
     }
     const NO_PX = new Float32Array(0)
-    const tell = (px: Float32Array) => pool!.tell({ t: 'light', sh, n: new Uint32Array(grid), min: new Float32Array(min.toArray()), max: new Float32Array(max.toArray()), px })
+    const tell = (px: Float32Array) =>
+      pool!.tell({
+        t: 'light',
+        sh,
+        n: new Uint32Array(grid),
+        min: new Float32Array(min.toArray()),
+        max: new Float32Array(max.toArray()),
+        px,
+      })
     const round = (r: number) => {
       const { spp, probe, clean: passes } = ROUNDS[r]
-      probes(probe, () => texels(spp, () => clean(passes, (out) => {
-        if (r + 1 >= best) {
-          this.show(this.build(at, out, sh, inside, psum, grid, min, max, inp, r + 1), key)
-          this.onRound(r + 1)
-        }
-        this.stats.ms.push(Math.round(performance.now() - t0))
-        if (r + 1 < ROUNDS.length) {
-          tell(out)
-          // la segunda vuelta parte de cero: ya conoce los rebotes que a la primera le faltaban
-          if (r === 0) total = ptotal = 0
-          round(r + 1)
-        } else {
-          this.idle = true
-          log('luz interior', { ms: this.stats.ms, puntos: n, triangulos: flags.length, preparar: Math.round(this.stats.prep) })
-        }
-      })))
+      probes(probe, () =>
+        texels(spp, () =>
+          clean(passes, (out) => {
+            if (r + 1 >= best) {
+              this.show(this.build(at, out, sh, inside, psum, grid, min, max, inp, r + 1), key)
+              this.onRound(r + 1)
+            }
+            this.stats.ms.push(Math.round(performance.now() - t0))
+            if (r + 1 < ROUNDS.length) {
+              tell(out)
+              // la segunda vuelta parte de cero: ya conoce los rebotes que a la primera le faltaban
+              if (r === 0) total = ptotal = 0
+              round(r + 1)
+            } else {
+              this.idle = true
+              log('luz interior', { ms: this.stats.ms, puntos: n, triangulos: flags.length, preparar: Math.round(this.stats.prep) })
+            }
+          }),
+        ),
+      )
     }
     probes(FIRST_PROBES, () => {
       tell(NO_PX)
@@ -662,7 +808,9 @@ export class RoomLight {
       let left = false
       for (let i = 0; i < N; i++) {
         if (was[i]) continue
-        const x = i % nx, y = Math.floor(i / nx) % ny, z = Math.floor(i / (nx * ny))
+        const x = i % nx,
+          y = Math.floor(i / nx) % ny,
+          z = Math.floor(i / (nx * ny))
         const can = [x < nx - 1, x > 0, y < ny - 1, y > 0, z < nz - 1, z > 0]
         let m = 0
         s.fill(0)
@@ -682,7 +830,18 @@ export class RoomLight {
     return c
   }
 
-  private build(at: Atlas, px: Float32Array, c: Float32Array, inside: Uint8Array, psum: Float32Array, [nx, ny, nz]: number[], min: THREE.Vector3, max: THREE.Vector3, inp: BakeInput, round: number): Light {
+  private build(
+    at: Atlas,
+    px: Float32Array,
+    c: Float32Array,
+    inside: Uint8Array,
+    psum: Float32Array,
+    [nx, ny, nz]: number[],
+    min: THREE.Vector3,
+    max: THREE.Vector3,
+    inp: BakeInput,
+    round: number,
+  ): Light {
     const half = THREE.DataUtils.toHalfFloat
     const img = new Uint16Array(at.w * at.h * 4)
     // el cuarto canal dice si ahí hay luz; una pieza escondida por completo usa las sondas
@@ -699,7 +858,9 @@ export class RoomLight {
     const sh = new Uint16Array(nx * 3 * ny * nz * 4)
     const e0 = new Float32Array(N)
     for (let i = 0; i < N; i++) {
-      const x = i % nx, y = Math.floor(i / nx) % ny, z = Math.floor(i / (nx * ny))
+      const x = i % nx,
+        y = Math.floor(i / nx) % ny,
+        z = Math.floor(i / (nx * ny))
       for (let k = 0; k < 3; k++) {
         const o = (z * ny * nx * 3 + y * nx * 3 + x + k * nx) * 4
         for (let q = 0; q < 4; q++) sh[o + q] = half(Math.max(-60000, Math.min(60000, c[i * 12 + k * 4 + q])))
@@ -712,7 +873,19 @@ export class RoomLight {
     tex.minFilter = tex.magFilter = THREE.LinearFilter
     tex.needsUpdate = true
     const b = inp.bounds
-    return { atlas, sh: tex, n: new THREE.Vector3(nx, ny, nz), min, max, box0: new THREE.Vector3(b.x0 - 0.06, -0.05, b.z0 - 0.06), box1: new THREE.Vector3(b.x1 + 0.06, inp.H + 0.02, b.z1 + 0.06), e0, ok: valid, attrs: at.attrs, round }
+    return {
+      atlas,
+      sh: tex,
+      n: new THREE.Vector3(nx, ny, nz),
+      min,
+      max,
+      box0: new THREE.Vector3(b.x0 - 0.06, -0.05, b.z0 - 0.06),
+      box1: new THREE.Vector3(b.x1 + 0.06, inp.H + 0.02, b.z1 + 0.06),
+      e0,
+      ok: valid,
+      attrs: at.attrs,
+      round,
+    }
   }
 
   private show(l: Light, key: string) {
@@ -736,8 +909,10 @@ export class RoomLight {
   level(x: number, z: number, r: number, poly?: (x: number, z: number) => boolean): number {
     const l = this.light
     if (!l) return 0
-    let s = 0, w = 0
-    const nx = l.n.x, ny = l.n.y
+    let s = 0,
+      w = 0
+    const nx = l.n.x,
+      ny = l.n.y
     for (let i = 0; i < l.e0.length; i++) {
       if (!l.ok[i]) continue
       const px = l.min.x + ((l.max.x - l.min.x) * (i % nx)) / (nx - 1)

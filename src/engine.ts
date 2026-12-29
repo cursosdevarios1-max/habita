@@ -160,7 +160,18 @@ export function shellMesh(req: ShellReq): ShellMesh {
   }
 }
 
-export type FurnPart = { s: string; size: number[]; pos: number[]; rot?: number[]; prof?: number[][]; k?: number[]; mat: number; soft: boolean; tile: number; grain: boolean }
+export type FurnPart = {
+  s: string
+  size: number[]
+  pos: number[]
+  rot?: number[]
+  prof?: number[][]
+  k?: number[]
+  mat: number
+  soft: boolean
+  tile: number
+  grain: boolean
+}
 export type FurnItem = { x: number; y: number; rot: number; lift: number; parts: FurnPart[] }
 
 /** todos los muebles en unas cuantas mallas, una por material */
@@ -190,7 +201,11 @@ export type QuadResult = { ok: boolean; error: string; pts: Vec2[]; angle: numbe
 
 /** cuadrilátero desde sus lados (frente, derecha, fondo, izquierda) y el ángulo frente‑izquierda o una diagonal */
 export function solveQuad(sides: number[], fix: { angle?: number; diagonal?: number } = {}): QuadResult {
-  return call<QuadResult>(quad_json, { sides, ...fix }, { ok: false, error: 'No se pudo calcular la forma.', pts: [], angle: 90, diagonal: 0, adjusted: false, area: 0 })
+  return call<QuadResult>(
+    quad_json,
+    { sides, ...fix },
+    { ok: false, error: 'No se pudo calcular la forma.', pts: [], angle: 90, diagonal: 0, adjusted: false, area: 0 },
+  )
 }
 
 /** el mayor rectángulo construible dentro de un terreno convexo; null si no cabe */

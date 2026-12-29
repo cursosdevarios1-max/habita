@@ -1,7 +1,17 @@
 // Trabajador del horneado de luz: cada uno carga el motor en Rust y calcula tramos sueltos de puntos.
 import init, { Baker, clean_light } from '../engine/pkg/habita_engine.js'
 
-export type BakeScene = { tris: Float32Array; albedo: Float32Array; flags: Uint8Array; sky: Float32Array; inside: Uint8Array; cfg: string; chart: Uint32Array; map: Float32Array; w: number }
+export type BakeScene = {
+  tris: Float32Array
+  albedo: Float32Array
+  flags: Uint8Array
+  sky: Float32Array
+  inside: Uint8Array
+  cfg: string
+  chart: Uint32Array
+  map: Float32Array
+  w: number
+}
 export type BakeJob =
   | { t: 'scene'; run: number; scene: BakeScene }
   | { t: 'light'; sh: Float32Array; n: Uint32Array; min: Float32Array; max: Float32Array; px: Float32Array }

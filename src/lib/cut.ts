@@ -57,7 +57,8 @@ export function tagWalls(geo: THREE.BufferGeometry, owners: MeshGroup['owners'],
   // una se esconde antes que la otra y la tapa se estira hasta el piso como un telón negro, por un cuadro
   const pos = geo.getAttribute('position') as THREE.BufferAttribute
   for (let i = 0; i < owners.length; i += 3) {
-    const from = owners[i + 1], to = from + owners[i + 2]
+    const from = owners[i + 1],
+      to = from + owners[i + 2]
     let y = Infinity
     for (let k = from; k < to; k++) y = Math.min(y, pos.getY(k))
     for (let k = from; k < to; k++) pos.setY(k, y)

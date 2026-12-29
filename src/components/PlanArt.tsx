@@ -4,19 +4,41 @@ import { groupOf, isFixture, roomColor } from '../lib/catalog'
 import { planBounds, polyPath, wallAngle, wallLen } from '../lib/geo'
 import type { Item, Opening, Plan, Room, Vec2, Wall } from '../types'
 
-export function WallShape({ wall, selected, onPointerDown }: { wall: Wall; selected?: boolean; onPointerDown?: (e: React.PointerEvent) => void }) {
+export function WallShape({
+  wall,
+  selected,
+  onPointerDown,
+}: {
+  wall: Wall
+  selected?: boolean
+  onPointerDown?: (e: React.PointerEvent) => void
+}) {
   const L = wallLen(wall)
   const ang = (wallAngle(wall) * 180) / Math.PI
   const e = wall.t / 2
   return (
-    <g transform={`translate(${wall.a.x} ${wall.a.y}) rotate(${ang})`} onPointerDown={onPointerDown} className={onPointerDown ? 'hit' : undefined}>
+    <g
+      transform={`translate(${wall.a.x} ${wall.a.y}) rotate(${ang})`}
+      onPointerDown={onPointerDown}
+      className={onPointerDown ? 'hit' : undefined}
+    >
       <rect x={-e} y={-e} width={L + wall.t} height={wall.t} className={`pl-wall${selected ? ' sel' : ''}`} />
       {onPointerDown && <rect x={0} y={-0.18} width={L} height={0.36} fill="transparent" />}
     </g>
   )
 }
 
-export function OpeningShape({ o, wall, selected, onPointerDown }: { o: Opening; wall: Wall; selected?: boolean; onPointerDown?: (e: React.PointerEvent) => void }) {
+export function OpeningShape({
+  o,
+  wall,
+  selected,
+  onPointerDown,
+}: {
+  o: Opening
+  wall: Wall
+  selected?: boolean
+  onPointerDown?: (e: React.PointerEvent) => void
+}) {
   const ang = (wallAngle(wall) * 180) / Math.PI
   const t = wall.t
   const x0 = o.pos - o.w / 2
@@ -48,7 +70,11 @@ export function OpeningShape({ o, wall, selected, onPointerDown }: { o: Opening;
     )
   }
   return (
-    <g transform={`translate(${wall.a.x} ${wall.a.y}) rotate(${ang})`} onPointerDown={onPointerDown} className={`${onPointerDown ? 'hit ' : ''}${selected ? 'sel-op' : ''}`}>
+    <g
+      transform={`translate(${wall.a.x} ${wall.a.y}) rotate(${ang})`}
+      onPointerDown={onPointerDown}
+      className={`${onPointerDown ? 'hit ' : ''}${selected ? 'sel-op' : ''}`}
+    >
       {inner}
       {selected && <rect x={x0 - 0.04} y={-t / 2 - 0.06} width={o.w + 0.08} height={t + 0.12} className="pl-sel-box" rx={0.04} />}
       {onPointerDown && <rect x={x0} y={-0.22} width={o.w} height={0.44} fill="transparent" />}
@@ -72,7 +98,15 @@ export const ItemSymbol = memo(function ItemSymbol({ kind, w, d }: { kind: strin
           {base}
           <rect x={x} y={y} width={w} height={0.08} className="it-solid" />
           {Array.from({ length: n }).map((_, i) => (
-            <rect key={i} x={n === 2 ? (i ? 0.04 : -pw - 0.04) : -pw / 2} y={y + 0.16} width={pw} height={0.34} rx={0.07} className="it-detail" />
+            <rect
+              key={i}
+              x={n === 2 ? (i ? 0.04 : -pw - 0.04) : -pw / 2}
+              y={y + 0.16}
+              width={pw}
+              height={0.34}
+              rx={0.07}
+              className="it-detail"
+            />
           ))}
           <path d={`M ${x} ${y + d * 0.38} H ${-x} V ${-y} H ${x} Z`} className="it-soft" />
           <line x1={x} y1={y + d * 0.38} x2={-x} y2={y + d * 0.38} className="it-line" />
@@ -87,10 +121,11 @@ export const ItemSymbol = memo(function ItemSymbol({ kind, w, d }: { kind: strin
           <rect x={x} y={y} width={w} height={0.22} rx={r} className="it-solid" />
           <rect x={x} y={y} width={0.17} height={d} rx={r} className="it-solid" />
           <rect x={-x - 0.17} y={y} width={0.17} height={d} rx={r} className="it-solid" />
-          {g === 'sofa' && Array.from({ length: (w > 1.9 ? 3 : 2) - 1 }).map((_, i, a) => {
-            const sx = x + 0.17 + ((w - 0.34) * (i + 1)) / (a.length + 1)
-            return <line key={i} x1={sx} y1={y + 0.22} x2={sx} y2={-y} className="it-line" />
-          })}
+          {g === 'sofa' &&
+            Array.from({ length: (w > 1.9 ? 3 : 2) - 1 }).map((_, i, a) => {
+              const sx = x + 0.17 + ((w - 0.34) * (i + 1)) / (a.length + 1)
+              return <line key={i} x1={sx} y1={y + 0.22} x2={sx} y2={-y} className="it-line" />
+            })}
         </>
       )
     case 'chair':
@@ -146,7 +181,10 @@ export const ItemSymbol = memo(function ItemSymbol({ kind, w, d }: { kind: strin
       return (
         <>
           <circle r={0.2} className="it-fix" />
-          <path d="M -0.3 0 H -0.2 M 0.2 0 H 0.3 M 0 -0.3 V -0.2 M 0 0.2 V 0.3 M -0.21 -0.21 L -0.14 -0.14 M 0.14 0.14 L 0.21 0.21 M -0.21 0.21 L -0.14 0.14 M 0.14 -0.14 L 0.21 -0.21" className="it-line" />
+          <path
+            d="M -0.3 0 H -0.2 M 0.2 0 H 0.3 M 0 -0.3 V -0.2 M 0 0.2 V 0.3 M -0.21 -0.21 L -0.14 -0.14 M 0.14 0.14 L 0.21 0.21 M -0.21 0.21 L -0.14 0.14 M 0.14 -0.14 L 0.21 -0.21"
+            className="it-line"
+          />
         </>
       )
     case 'outlet':
@@ -196,7 +234,9 @@ export const ItemSymbol = memo(function ItemSymbol({ kind, w, d }: { kind: strin
       return (
         <>
           {base}
-          {[-1, 1].map((sx) => [-1, 1].map((sy) => <circle key={`${sx}${sy}`} cx={(sx * w) / 4.4} cy={(sy * d) / 4.4} r={0.08} className="it-detail" />))}
+          {[-1, 1].map((sx) =>
+            [-1, 1].map((sy) => <circle key={`${sx}${sy}`} cx={(sx * w) / 4.4} cy={(sy * d) / 4.4} r={0.08} className="it-detail" />),
+          )}
         </>
       )
     case 'sink':
@@ -253,11 +293,27 @@ export function ItemShape({ it, cls = '', onPointerDown }: { it: Item; cls?: str
 }
 
 /** Vista previa estática de un plano. */
-export function PlanArt({ plan, rooms, pad = 0.5, labels = false, className = '', lot }: { plan: Plan; rooms: Room[]; pad?: number; labels?: boolean; className?: string; lot?: Vec2[] }) {
+export function PlanArt({
+  plan,
+  rooms,
+  pad = 0.5,
+  labels = false,
+  className = '',
+  lot,
+}: {
+  plan: Plan
+  rooms: Room[]
+  pad?: number
+  labels?: boolean
+  className?: string
+  lot?: Vec2[]
+}) {
   let b = planBounds(plan, pad)
   if (lot?.length) {
-    const x0 = Math.min(b.x0, ...lot.map((q) => q.x - pad)), y0 = Math.min(b.y0, ...lot.map((q) => q.y - pad))
-    const x1 = Math.max(b.x1, ...lot.map((q) => q.x + pad)), y1 = Math.max(b.y1, ...lot.map((q) => q.y + pad))
+    const x0 = Math.min(b.x0, ...lot.map((q) => q.x - pad)),
+      y0 = Math.min(b.y0, ...lot.map((q) => q.y - pad))
+    const x1 = Math.max(b.x1, ...lot.map((q) => q.x + pad)),
+      y1 = Math.max(b.y1, ...lot.map((q) => q.y + pad))
     b = { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 }
   }
   const walls = new Map(plan.walls.map((w) => [w.id, w]))
@@ -268,26 +324,41 @@ export function PlanArt({ plan, rooms, pad = 0.5, labels = false, className = ''
       {rooms.map((r) => (
         <path key={r.id} d={polyPath(r.poly)} fill={roomColor(r.type)} className="pl-room" />
       ))}
-      {plan.items.filter((i) => groupOf(i.kind) === 'rug').map((it) => <ItemShape key={it.id} it={it} />)}
-      {plan.items.filter((i) => groupOf(i.kind) !== 'rug' && !isFixture(i.kind)).map((it) => <ItemShape key={it.id} it={it} />)}
-      {plan.items.filter((i) => isFixture(i.kind)).map((it) => <ItemShape key={it.id} it={it} />)}
-      {plan.walls.map((w) => <WallShape key={w.id} wall={w} />)}
+      {plan.items
+        .filter((i) => groupOf(i.kind) === 'rug')
+        .map((it) => (
+          <ItemShape key={it.id} it={it} />
+        ))}
+      {plan.items
+        .filter((i) => groupOf(i.kind) !== 'rug' && !isFixture(i.kind))
+        .map((it) => (
+          <ItemShape key={it.id} it={it} />
+        ))}
+      {plan.items
+        .filter((i) => isFixture(i.kind))
+        .map((it) => (
+          <ItemShape key={it.id} it={it} />
+        ))}
+      {plan.walls.map((w) => (
+        <WallShape key={w.id} wall={w} />
+      ))}
       {plan.openings.map((o) => {
         const w = walls.get(o.wall)
         return w ? <OpeningShape key={o.id} o={o} wall={w} /> : null
       })}
-      {labels && rooms.map((r) => {
-        // la etiqueta se encoge para caber en el cuarto y se omite si no cabe
-        const xs = r.poly.map((q) => q.x)
-        const rw = Math.max(...xs) - Math.min(...xs) - 0.3
-        const f = Math.min(fs, rw / (r.name.length * 0.58))
-        if (f < fs * 0.45) return null
-        return (
-          <text key={r.id} x={r.cx} y={r.cy + f * 0.35} fontSize={f} className="pl-label" textAnchor="middle">
-            {r.name}
-          </text>
-        )
-      })}
+      {labels &&
+        rooms.map((r) => {
+          // la etiqueta se encoge para caber en el cuarto y se omite si no cabe
+          const xs = r.poly.map((q) => q.x)
+          const rw = Math.max(...xs) - Math.min(...xs) - 0.3
+          const f = Math.min(fs, rw / (r.name.length * 0.58))
+          if (f < fs * 0.45) return null
+          return (
+            <text key={r.id} x={r.cx} y={r.cy + f * 0.35} fontSize={f} className="pl-label" textAnchor="middle">
+              {r.name}
+            </text>
+          )
+        })}
     </svg>
   )
 }

@@ -4,11 +4,43 @@ import { useRef, useState, type ReactNode } from 'react'
 import { solveQuad } from '../engine'
 import type { Side } from '../lib/builders'
 import { polyPath, snapTo } from '../lib/geo'
-import { centroidOf, cornerAngle, diagonal, inside, isRect, lerp, locate, nearestSide, polyArea, rectPts, sideLens, sideSeg, validQuad } from '../lib/shape'
+import {
+  centroidOf,
+  cornerAngle,
+  diagonal,
+  inside,
+  isRect,
+  lerp,
+  locate,
+  nearestSide,
+  polyArea,
+  rectPts,
+  sideLens,
+  sideSeg,
+  validQuad,
+} from '../lib/shape'
 import type { Plan, Vec2 } from '../types'
 import { ItemShape, OpeningShape, WallShape } from './PlanArt'
 
-export function NumIn({ label, value, onChange, min, max, step = 0.1, unit = 'm', big = true }: { label: string; value: number; onChange: (v: number) => void; min: number; max: number; step?: number; unit?: string; big?: boolean }) {
+export function NumIn({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  step = 0.1,
+  unit = 'm',
+  big = true,
+}: {
+  label: string
+  value: number
+  onChange: (v: number) => void
+  min: number
+  max: number
+  step?: number
+  unit?: string
+  big?: boolean
+}) {
   const [txt, setTxt] = useState<string | null>(null)
   return (
     <label className={`num${big ? ' big' : ''}`}>
@@ -36,7 +68,23 @@ export function NumIn({ label, value, onChange, min, max, step = 0.1, unit = 'm'
 const r2 = (x: number) => Math.round(x * 100) / 100
 
 /** Campos de medidas: ancho × largo, o los cuatro lados con el ángulo o la diagonal que fijan la forma. */
-export function ShapeFields({ pts, irregular, onChange, min, max, names, rectNames }: { pts: Vec2[]; irregular: boolean; onChange: (pts: Vec2[], irregular: boolean) => void; min: number; max: number; names: [string, string, string, string]; rectNames: [string, string] }) {
+export function ShapeFields({
+  pts,
+  irregular,
+  onChange,
+  min,
+  max,
+  names,
+  rectNames,
+}: {
+  pts: Vec2[]
+  irregular: boolean
+  onChange: (pts: Vec2[], irregular: boolean) => void
+  min: number
+  max: number
+  names: [string, string, string, string]
+  rectNames: [string, string]
+}) {
   const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null)
   const lens = sideLens(pts)
   const solve = (sides: number[], fix: { angle?: number; diagonal?: number }) => {
@@ -45,15 +93,36 @@ export function ShapeFields({ pts, irregular, onChange, min, max, names, rectNam
       setMsg({ tone: 'bad', text: res.error })
       return
     }
-    setMsg(res.adjusted ? { tone: 'ok', text: `Con esos lados la esquina no puede quedar así: la ajusté a ${res.angle.toFixed(1)}°, el valor más cercano que cierra.` } : null)
+    setMsg(
+      res.adjusted
+        ? {
+            tone: 'ok',
+            text: `Con esos lados la esquina no puede quedar así: la ajusté a ${res.angle.toFixed(1)}°, el valor más cercano que cierra.`,
+          }
+        : null,
+    )
     onChange(res.pts, true)
   }
-  const setSide = (k: number, v: number) => solve(lens.map((l, i) => (i === k ? v : l)), { angle: cornerAngle(pts) })
+  const setSide = (k: number, v: number) =>
+    solve(
+      lens.map((l, i) => (i === k ? v : l)),
+      { angle: cornerAngle(pts) },
+    )
   return (
     <>
       <div className="seg full">
-        <button className={!irregular ? 'on' : ''} onClick={() => { setMsg(null); onChange(rectPts(r2(lens[0]), r2(lens[3])), false) }}>Rectangular</button>
-        <button className={irregular ? 'on' : ''} onClick={() => onChange(pts, true)}>Irregular (4 lados distintos)</button>
+        <button
+          className={!irregular ? 'on' : ''}
+          onClick={() => {
+            setMsg(null)
+            onChange(rectPts(r2(lens[0]), r2(lens[3])), false)
+          }}
+        >
+          Rectangular
+        </button>
+        <button className={irregular ? 'on' : ''} onClick={() => onChange(pts, true)}>
+          Irregular (4 lados distintos)
+        </button>
       </div>
       {!irregular ? (
         <div className="grid2">
@@ -67,10 +136,26 @@ export function ShapeFields({ pts, irregular, onChange, min, max, names, rectNam
               <NumIn key={k} label={n} value={r2(lens[k])} min={min * 0.5} max={max} onChange={(v) => setSide(k, v)} />
             ))}
           </div>
-          <p className="muted small">Cuatro lados no bastan para fijar la forma: falta un ángulo o una diagonal. Si no los tienes, deja 90° y ajusta el dibujo.</p>
+          <p className="muted small">
+            Cuatro lados no bastan para fijar la forma: falta un ángulo o una diagonal. Si no los tienes, deja 90° y ajusta el dibujo.
+          </p>
           <div className="grid2">
-            <NumIn label="Ángulo de la esquina de abajo a la izquierda" value={Math.round(cornerAngle(pts) * 10) / 10} min={25} max={155} step={1} unit="°" onChange={(v) => solve(lens, { angle: v })} />
-            <NumIn label="o diagonal: abajo‑derecha a arriba‑izquierda" value={r2(diagonal(pts))} min={0.5} max={max * 2} onChange={(v) => solve(lens, { diagonal: v })} />
+            <NumIn
+              label="Ángulo de la esquina de abajo a la izquierda"
+              value={Math.round(cornerAngle(pts) * 10) / 10}
+              min={25}
+              max={155}
+              step={1}
+              unit="°"
+              onChange={(v) => solve(lens, { angle: v })}
+            />
+            <NumIn
+              label="o diagonal: abajo‑derecha a arriba‑izquierda"
+              value={r2(diagonal(pts))}
+              min={0.5}
+              max={max * 2}
+              onChange={(v) => solve(lens, { diagonal: v })}
+            />
           </div>
           {msg && <p className={`shape-msg ${msg.tone}`}>{msg.text}</p>}
         </>
@@ -82,15 +167,26 @@ export function ShapeFields({ pts, irregular, onChange, min, max, names, rectNam
 export type Mark = { id: string; side: Side; at: number; label: string }
 export type Spot = { id: string; u: number; v: number; label: string }
 
-type Drag =
-  | { type: 'corner' | 'side'; i: number; start: Vec2[]; grab: Vec2 }
-  | { type: 'mark' | 'spot'; id: string }
+type Drag = { type: 'corner' | 'side'; i: number; start: Vec2[]; grab: Vec2 } | { type: 'mark' | 'spot'; id: string }
 
 /**
  * Dibujo editable: se arrastran esquinas y lados para cambiar las medidas, y las marcas (puerta, ventanas,
  * contactos) y focos para colocarlos. Con forma rectangular los lados se mantienen a escuadra.
  */
-export function ShapeEditor({ pts, irregular, min, max, onChange, plan, marks = [], onMark, spots = [], onSpot, north, children }: {
+export function ShapeEditor({
+  pts,
+  irregular,
+  min,
+  max,
+  onChange,
+  plan,
+  marks = [],
+  onMark,
+  spots = [],
+  onSpot,
+  north,
+  children,
+}: {
   pts: Vec2[]
   irregular: boolean
   min: number
@@ -110,10 +206,16 @@ export function ShapeEditor({ pts, irregular, min, max, onChange, plan, marks = 
   const [frozen, setFrozen] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
   const [active, setActive] = useState('')
 
-  const xs = pts.map((q) => q.x), ys = pts.map((q) => q.y)
+  const xs = pts.map((q) => q.x),
+    ys = pts.map((q) => q.y)
   const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys))
   const pad = Math.max(0.9, span * 0.2)
-  const fit = { x: Math.min(...xs) - pad, y: Math.min(...ys) - pad, w: Math.max(...xs) - Math.min(...xs) + pad * 2, h: Math.max(...ys) - Math.min(...ys) + pad * 2 }
+  const fit = {
+    x: Math.min(...xs) - pad,
+    y: Math.min(...ys) - pad,
+    w: Math.max(...xs) - Math.min(...xs) + pad * 2,
+    h: Math.max(...ys) - Math.min(...ys) + pad * 2,
+  }
   const box = frozen ?? fit
   const unit = Math.max(box.w, box.h)
   const fs = unit / 30
@@ -164,7 +266,10 @@ export function ShapeEditor({ pts, irregular, min, max, onChange, plan, marks = 
     let next: Vec2[] | null = null
     if (!irregular) {
       // a escuadra: solo cambian ancho y largo
-      let x0 = s[3].x, x1 = s[1].x, y0 = s[3].y, y1 = s[1].y
+      let x0 = s[3].x,
+        x1 = s[1].x,
+        y0 = s[3].y,
+        y1 = s[1].y
       const left = () => (x0 = x1 - cl(x1 - sn(q.x)))
       const right = () => (x1 = x0 + cl(sn(q.x) - x0))
       const top = () => (y0 = y1 - cl(y1 - sn(q.y)))
@@ -181,14 +286,17 @@ export function ShapeEditor({ pts, irregular, min, max, onChange, plan, marks = 
       const p = d.i < 2 ? { x: sn(q.x), y: s[d.i].y } : { x: sn(q.x), y: sn(q.y) }
       next = s.map((o, k) => (k === d.i ? p : o))
     } else {
-      const dx = sn(q.x - d.grab.x), dy = sn(q.y - d.grab.y)
-      const a = d.i, b = (d.i + 1) % 4
+      const dx = sn(q.x - d.grab.x),
+        dy = sn(q.y - d.grab.y)
+      const a = d.i,
+        b = (d.i + 1) % 4
       let off: Vec2
       if (d.i === 0) off = { x: 0, y: dy }
       else if (d.i === 2) {
         // el fondo se desplaza paralelo a sí mismo
         const l = Math.hypot(s[b].x - s[a].x, s[b].y - s[a].y) || 1
-        const nx = -(s[b].y - s[a].y) / l, ny = (s[b].x - s[a].x) / l
+        const nx = -(s[b].y - s[a].y) / l,
+          ny = (s[b].x - s[a].x) / l
         const k = sn((q.x - d.grab.x) * nx + (q.y - d.grab.y) * ny)
         off = { x: nx * k, y: ny * k }
       } else off = { x: dx, y: 0 }
@@ -198,15 +306,24 @@ export function ShapeEditor({ pts, irregular, min, max, onChange, plan, marks = 
   }
 
   return (
-    <svg ref={svg} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} className={`plan-art shape-ed${frozen ? ' dragging' : ''}`} preserveAspectRatio="xMidYMid meet" onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
+    <svg
+      ref={svg}
+      viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
+      className={`plan-art shape-ed${frozen ? ' dragging' : ''}`}
+      preserveAspectRatio="xMidYMid meet"
+      onPointerMove={move}
+      onPointerUp={end}
+      onPointerCancel={end}
+    >
       <path d={polyPath(pts)} className="sh-fill" />
       {children}
       {plan && plan.items.map((it) => <ItemShape key={it.id} it={it} />)}
       {plan && plan.walls.map((w) => <WallShape key={w.id} wall={w} />)}
-      {plan && plan.openings.map((o) => {
-        const w = walls!.get(o.wall)
-        return w ? <OpeningShape key={o.id} o={o} wall={w} /> : null
-      })}
+      {plan &&
+        plan.openings.map((o) => {
+          const w = walls!.get(o.wall)
+          return w ? <OpeningShape key={o.id} o={o} wall={w} /> : null
+        })}
       {!plan && <path d={polyPath(pts)} className="sh-line" />}
 
       {/* cotas: cada lado con su medida */}
@@ -214,12 +331,20 @@ export function ShapeEditor({ pts, irregular, min, max, onChange, plan, marks = 
         const b = pts[(k + 1) % 4]
         const m = lerp(a, b, 0.5)
         const l = Math.hypot(m.x - c.x, m.y - c.y) || 1
-        const nx = (m.x - c.x) / l, ny = (m.y - c.y) / l
+        const nx = (m.x - c.x) / l,
+          ny = (m.y - c.y) / l
         const off = fs * 1.7
         // a los costados el texto crece hacia afuera para no tapar el muro
         const anchor = Math.abs(nx) > 0.6 ? (nx < 0 ? 'end' : 'start') : 'middle'
         return (
-          <text key={k} x={m.x + nx * off * (anchor === 'middle' ? 1 : 0.75)} y={m.y + ny * off + fs * 0.35} fontSize={fs} textAnchor={anchor} className={`sh-dim${active === `s${k}` || active === `c${k}` || active === `c${(k + 1) % 4}` ? ' on' : ''}`}>
+          <text
+            key={k}
+            x={m.x + nx * off * (anchor === 'middle' ? 1 : 0.75)}
+            y={m.y + ny * off + fs * 0.35}
+            fontSize={fs}
+            textAnchor={anchor}
+            className={`sh-dim${active === `s${k}` || active === `c${k}` || active === `c${(k + 1) % 4}` ? ' on' : ''}`}
+          >
             {lens[k].toFixed(2)} m
           </text>
         )
@@ -227,8 +352,18 @@ export function ShapeEditor({ pts, irregular, min, max, onChange, plan, marks = 
 
       {north != null && (
         <g transform={`translate(${box.x + box.w - fs * 2.6} ${box.y + fs * 2.8})`} className="sh-north">
-          <path transform={`rotate(${-north})`} d={`M 0 ${-fs * 1.3} L ${fs * 0.5} ${fs * 0.7} L 0 ${fs * 0.35} L ${-fs * 0.5} ${fs * 0.7} Z`} />
-          <text x={-Math.sin((north * Math.PI) / 180) * fs * 2} y={-Math.cos((north * Math.PI) / 180) * fs * 2 + fs * 0.3} fontSize={fs * 0.8} textAnchor="middle">N</text>
+          <path
+            transform={`rotate(${-north})`}
+            d={`M 0 ${-fs * 1.3} L ${fs * 0.5} ${fs * 0.7} L 0 ${fs * 0.35} L ${-fs * 0.5} ${fs * 0.7} Z`}
+          />
+          <text
+            x={-Math.sin((north * Math.PI) / 180) * fs * 2}
+            y={-Math.cos((north * Math.PI) / 180) * fs * 2 + fs * 0.3}
+            fontSize={fs * 0.8}
+            textAnchor="middle"
+          >
+            N
+          </text>
         </g>
       )}
 
@@ -238,14 +373,25 @@ export function ShapeEditor({ pts, irregular, min, max, onChange, plan, marks = 
         const m = lerp(a, b, 0.5)
         const ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
         return (
-          <g key={`s${k}`} transform={`translate(${m.x} ${m.y}) rotate(${ang})`} className={`sh-side${active === `s${k}` ? ' on' : ''}`} style={{ cursor: k % 2 === 0 ? 'ns-resize' : 'ew-resize' }} onPointerDown={begin({ type: 'side', i: k, start: pts, grab: m }, `s${k}`)}>
+          <g
+            key={`s${k}`}
+            transform={`translate(${m.x} ${m.y}) rotate(${ang})`}
+            className={`sh-side${active === `s${k}` ? ' on' : ''}`}
+            style={{ cursor: k % 2 === 0 ? 'ns-resize' : 'ew-resize' }}
+            onPointerDown={begin({ type: 'side', i: k, start: pts, grab: m }, `s${k}`)}
+          >
             <rect x={-hr * 3.2} y={-hr * 2.2} width={hr * 6.4} height={hr * 4.4} fill="transparent" />
             <rect x={-hr * 2} y={-hr * 0.7} width={hr * 4} height={hr * 1.4} rx={hr * 0.7} />
           </g>
         )
       })}
       {pts.map((q, k) => (
-        <g key={`c${k}`} className={`sh-corner${active === `c${k}` ? ' on' : ''}`} style={{ cursor: irregular && k < 2 ? 'ew-resize' : k % 2 === 0 ? 'nesw-resize' : 'nwse-resize' }} onPointerDown={begin({ type: 'corner', i: k, start: pts, grab: q }, `c${k}`)}>
+        <g
+          key={`c${k}`}
+          className={`sh-corner${active === `c${k}` ? ' on' : ''}`}
+          style={{ cursor: irregular && k < 2 ? 'ew-resize' : k % 2 === 0 ? 'nesw-resize' : 'nwse-resize' }}
+          onPointerDown={begin({ type: 'corner', i: k, start: pts, grab: q }, `c${k}`)}
+        >
           <circle cx={q.x} cy={q.y} r={hr * 2.6} fill="transparent" />
           <circle cx={q.x} cy={q.y} r={hr * 1.15} />
         </g>

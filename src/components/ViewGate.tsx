@@ -77,7 +77,13 @@ export function ViewGate({ composer, id, ready }: { composer: React.RefObject<Ef
       while (!gone && waitFor.current && !waitFor.current() && performance.now() - t0 < LIGHT_WAIT) await sleep(30)
       if (gone) return
       open()
-      log('cambio de vista', { a: id, total: Math.round(performance.now() - t0), encolar: Math.round(t1 - t0 - 40), compilar: Math.round(t2 - t1), luz: Math.round(performance.now() - t2) })
+      log('cambio de vista', {
+        a: id,
+        total: Math.round(performance.now() - t0),
+        encolar: Math.round(t1 - t0 - 40),
+        compilar: Math.round(t2 - t1),
+        luz: Math.round(performance.now() - t2),
+      })
     }
     void run().catch((e) => {
       console.warn('[vista]', e)
@@ -103,5 +109,10 @@ export function GateChip({ view }: { view: ViewMode }) {
     const t = setTimeout(() => setShow(true), 220)
     return () => clearTimeout(t)
   }, [busy])
-  return show ? <div className="gate-chip" role="status"><i />Preparando {NAME[view] ?? 'la vista'}…</div> : null
+  return show ? (
+    <div className="gate-chip" role="status">
+      <i />
+      Preparando {NAME[view] ?? 'la vista'}…
+    </div>
+  ) : null
 }

@@ -52,7 +52,16 @@ export function shapeRoom(spec: RoomSpec): Plan {
   if (spec.door) {
     const ow = 0.85
     const l = L(spec.door.side)
-    openings.push({ id: uid('o'), wall: walls[spec.door.side].id, kind: 'door', pos: clamp(spec.door.at * l, ow / 2 + 0.12, l - ow / 2 - 0.12), w: ow, h: Math.min(2.1, h - 0.1), sill: 0, flip: spec.door.side === 'S' || spec.door.side === 'W' })
+    openings.push({
+      id: uid('o'),
+      wall: walls[spec.door.side].id,
+      kind: 'door',
+      pos: clamp(spec.door.at * l, ow / 2 + 0.12, l - ow / 2 - 0.12),
+      w: ow,
+      h: Math.min(2.1, h - 0.1),
+      sill: 0,
+      flip: spec.door.side === 'S' || spec.door.side === 'W',
+    })
   }
   for (const win of spec.windows) {
     const l = L(win.side)
@@ -60,7 +69,16 @@ export function shapeRoom(spec: RoomSpec): Plan {
     if (ow < 0.4) continue
     const sill = clamp(win.sill, 0, h - 0.5)
     const oh = clamp(win.h, 0.3, h - sill - 0.1)
-    openings.push({ id: uid('o'), wall: walls[win.side].id, kind: 'window', pos: clamp(win.at * l, ow / 2 + 0.15, l - ow / 2 - 0.15), w: ow, h: oh, sill, flip: false })
+    openings.push({
+      id: uid('o'),
+      wall: walls[win.side].id,
+      kind: 'window',
+      pos: clamp(win.at * l, ow / 2 + 0.15, l - ow / 2 - 0.15),
+      w: ow,
+      h: oh,
+      sill,
+      flip: false,
+    })
   }
   const c = centroidOf(pts)
   const items: Item[] = []
@@ -69,7 +87,8 @@ export function shapeRoom(spec: RoomSpec): Plan {
     const q = lerp(a, b, clamp(o.at, 0.04, 0.96))
     const l = Math.hypot(b.x - a.x, b.y - a.y) || 1
     // normal hacia adentro del cuarto
-    let nx = -(b.y - a.y) / l, ny = (b.x - a.x) / l
+    let nx = -(b.y - a.y) / l,
+      ny = (b.x - a.x) / l
     if (nx * (c.x - q.x) + ny * (c.y - q.y) < 0) {
       nx = -nx
       ny = -ny
@@ -182,7 +201,15 @@ export function furnitureForRoomType(type: string, area: number, minSide: number
       return out
     }
     case 'living_kitchen': {
-      const out = [m('fridge'), m('counter', { w: 1.2 }), m('stove'), m('sink'), m(area >= 26 ? 'sofa3' : 'sofa2'), m('coffee_table'), m('tv_stand', { w: 1.4 })]
+      const out = [
+        m('fridge'),
+        m('counter', { w: 1.2 }),
+        m('stove'),
+        m('sink'),
+        m(area >= 26 ? 'sofa3' : 'sofa2'),
+        m('coffee_table'),
+        m('tv_stand', { w: 1.4 }),
+      ]
       out.push(m('dining_table4'))
       for (let i = 0; i < 4; i++) out.push(m('chair'))
       out.push(m('plant'))
@@ -219,12 +246,14 @@ export function orientDoors(plan: Plan): Plan {
     const w = walls.get(o.wall)
     if (!w || o.kind !== 'door') return o
     const L = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y) || 1
-    const ux = (w.b.x - w.a.x) / L, uy = (w.b.y - w.a.y) / L
+    const ux = (w.b.x - w.a.x) / L,
+      uy = (w.b.y - w.a.y) / L
     const c = { x: w.a.x + ux * o.pos, y: w.a.y + uy * o.pos }
     const d = w.t / 2 + 0.35
     const plus = rooms.find((r) => pointInPoly({ x: c.x - uy * d, y: c.y + ux * d }, r.poly))
     const minus = rooms.find((r) => pointInPoly({ x: c.x + uy * d, y: c.y - ux * d }, r.poly))
-    const rp = rank(plus), rm = rank(minus)
+    const rp = rank(plus),
+      rm = rank(minus)
     if (rp === rm) return plus && minus ? { ...o, flip: minus.area < plus.area } : o
     return { ...o, flip: rm > rp }
   })
@@ -249,14 +278,21 @@ export function proposeRoom(base: Plan, uses: string[], people: number, existing
   if (!rooms0.length) return []
   const room = rooms0[0]
   // contactos y focos se quedan donde el usuario dijo que están
-  const plan0: Plan = { ...base, items: base.items.filter((i) => isFixture(i.kind)), labels: [{ id: uid('l'), x: room.cx, y: room.cy, name: label, type: 'room' }] }
+  const plan0: Plan = {
+    ...base,
+    items: base.items.filter((i) => isFixture(i.kind)),
+    labels: [{ id: uid('l'), x: room.cx, y: room.cy, name: label, type: 'room' }],
+  }
   const out: Proposal[] = []
   const seen = new Set<string>()
   const names = ['Recomendada', 'Alternativa', 'Otra opción', 'Variante']
   for (let seed = 0; seed < 5 && out.length < 3; seed++) {
     const place = furnitureForUses(uses, people, room.area, existing).map((i) => ({ ...i, id: uid('it') }))
     const { plan, unplaced } = furnish(plan0, room.poly, place, seed)
-    const key = plan.items.filter((i) => i.w * i.d > 0.5 && !isFixture(i.kind)).map((i) => `${i.kind}:${i.x.toFixed(1)},${i.y.toFixed(1)}`).join('|')
+    const key = plan.items
+      .filter((i) => i.w * i.d > 0.5 && !isFixture(i.kind))
+      .map((i) => `${i.kind}:${i.x.toFixed(1)},${i.y.toFixed(1)}`)
+      .join('|')
     if (seen.has(key)) continue
     seen.add(key)
     const report = evaluate(plan, uses)
@@ -282,7 +318,8 @@ export function furnishByType(plan: Plan): Plan {
   // primero los cuartos más chicos: son los más difíciles
   for (const r of [...rooms].sort((a, b) => a.area - b.area)) {
     if (cur.items.some((i) => pointInPoly({ x: i.x, y: i.y }, r.poly))) continue
-    const xs = r.poly.map((p) => p.x), ys = r.poly.map((p) => p.y)
+    const xs = r.poly.map((p) => p.x),
+      ys = r.poly.map((p) => p.y)
     const minSide = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys))
     const place = furnitureForRoomType(r.type, r.area, minSide)
     cur = furnish(cur, r.poly, place, 0).plan
@@ -357,7 +394,16 @@ export function newProject(kind: ProjectKind, name: string, plan: Plan, over: Pa
 
 /** Proyecto de muestra para la pantalla de inicio. */
 export function demoProject(): Project | null {
-  const { proposals } = proposeHouses({ width: 12, depth: 9.5, bedrooms: 2, bathrooms: 2, office: false, laundry: false, garage: false, height: 2.7 })
+  const { proposals } = proposeHouses({
+    width: 12,
+    depth: 9.5,
+    bedrooms: 2,
+    bathrooms: 2,
+    office: false,
+    laundry: false,
+    garage: false,
+    height: 2.7,
+  })
   if (!proposals.length) return null
   const p = proposals[0]
   return newProject('house', 'Casa de muestra', p.plan, { notes: p.notes, people: 3, style: 'moderno' })

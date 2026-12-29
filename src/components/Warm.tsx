@@ -19,13 +19,33 @@ export function Warm({ sky }: { sky: HdriId }) {
   useEffect(() => {
     const up = (t: THREE.Texture) => gl.initTexture(t)
     // la textura y su relieve se suben a la tarjeta de video en turnos distintos
-    const surf = (key: string, make: () => Surf): [string, () => void][] => [[key, () => up(make().tex)], [key + '·n', () => up(make().normal)]]
+    const surf = (key: string, make: () => Surf): [string, () => void][] => [
+      [key, () => up(make().tex)],
+      [key + '·n', () => up(make().normal)],
+    ]
     const jobs: [string, () => void][] = [
-      ...(['stone', 'board', 'soffit', 'deck', 'mosaic', 'wall_tile', 'lawn', 'asphalt'] as CladKind[]).flatMap((k) => surf('c·' + k, () => cladTexture(k))),
+      ...(['stone', 'board', 'soffit', 'deck', 'mosaic', 'wall_tile', 'lawn', 'asphalt'] as CladKind[]).flatMap((k) =>
+        surf('c·' + k, () => cladTexture(k)),
+      ),
       ...(['paver', 'concrete', 'soil'] as const).flatMap((k) => surf('s·' + k, () => surfaceTexture(k))),
-      ...[0, 1, 2].map((i): [string, () => void] => ['v·' + i, () => { treeModel(i); shrubGeometry(i) }]),
+      ...[0, 1, 2].map((i): [string, () => void] => [
+        'v·' + i,
+        () => {
+          treeModel(i)
+          shrubGeometry(i)
+        },
+      ]),
       ['hojas', () => up(foliageMaterial().mat.map!)],
-      ['cielo·' + sky, () => void warmSky(sky).then((s) => { if (s) { up(s.bg); up(s.hdr) } })],
+      [
+        'cielo·' + sky,
+        () =>
+          void warmSky(sky).then((s) => {
+            if (s) {
+              up(s.bg)
+              up(s.hdr)
+            }
+          }),
+      ],
     ]
     const left = jobs.filter(([k]) => !done.has(k))
     let id = 0
@@ -38,7 +58,9 @@ export function Warm({ sky }: { sky: HdriId }) {
       }
       id = idle(next)
     }
-    const t = window.setTimeout(() => { id = idle(next) }, 700)
+    const t = window.setTimeout(() => {
+      id = idle(next)
+    }, 700)
     return () => {
       window.clearTimeout(t)
       stop(id)

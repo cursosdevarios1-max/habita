@@ -1,5 +1,5 @@
 // Baja los assets CC0 de Poly Haven que usa Habita, los comprime y los deja en public/ph.
-// Uso: npm run assets   (los originales quedan en tools/.cache y no se vuelven a bajar)
+// Uso: bun run assets   (los originales quedan en tools/.cache y no se vuelven a bajar)
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -73,7 +73,10 @@ async function textures(manifest) {
         // las normales no toleran el submuestreo de color: jpg 4:4:4
         await img.jpeg({ quality: 88, chromaSubsampling: '4:4:4' }).toFile(join(OUT, 'tex', `${id}_nor.jpg`))
       } else if (map === 'rough') {
-        await img.grayscale().webp({ quality: 80 }).toFile(join(OUT, 'tex', `${id}_rough.webp`))
+        await img
+          .grayscale()
+          .webp({ quality: 80 })
+          .toFile(join(OUT, 'tex', `${id}_rough.webp`))
         const { channels } = await sharp(raw).resize(32, 32).grayscale().stats()
         entry.rough = +(channels[0].mean / 255).toFixed(3)
       } else {
@@ -99,9 +102,13 @@ async function hdris(manifest) {
     await get(api.hdri['1k'].hdr.url, hdr)
     await get(api.tonemapped.url, jpg)
     copyFileSync(hdr, join(OUT, 'hdri', `${id}_1k.hdr`))
-    await sharp(jpg, { limitInputPixels: false }).resize(4096, 2048).jpeg({ quality: 84 }).toFile(join(OUT, 'hdri', `${id}_bg.jpg`))
+    await sharp(jpg, { limitInputPixels: false })
+      .resize(4096, 2048)
+      .jpeg({ quality: 84 })
+      .toFile(join(OUT, 'hdri', `${id}_bg.jpg`))
     // dónde está el sol (o la luna): centro de lo más brillante de la mitad de arriba
-    const W = 512, H = 256
+    const W = 512,
+      H = 256
     const { data } = await sharp(jpg, { limitInputPixels: false }).resize(W, H).removeAlpha().raw().toBuffer({ resolveWithObject: true })
     const lum = new Float32Array(W * H)
     let max = 0
@@ -109,7 +116,10 @@ async function hdris(manifest) {
       lum[i] = data[i * 3] * 0.2126 + data[i * 3 + 1] * 0.7152 + data[i * 3 + 2] * 0.0722
       if (i < W * (H / 2) && lum[i] > max) max = lum[i]
     }
-    let sy = 0, sw = 0, cx = 0, cy = 0
+    let sy = 0,
+      sw = 0,
+      cx = 0,
+      cy = 0
     for (let y = 0; y < H / 2; y++) {
       for (let x = 0; x < W; x++) {
         const l = lum[y * W + x]
@@ -122,7 +132,7 @@ async function hdris(manifest) {
         sw++
       }
     }
-    const u = ((Math.atan2(cy, cx) / (Math.PI * 2)) + 1) % 1
+    const u = (Math.atan2(cy, cx) / (Math.PI * 2) + 1) % 1
     // color de la franja sobre el horizonte: la bruma del terreno se funde con él
     const hz = [0, 0, 0]
     let n = 0
@@ -132,7 +142,15 @@ async function hdris(manifest) {
         n++
       }
     }
-    const horizon = '#' + hz.map((v) => Math.round(v / n).toString(16).padStart(2, '0')).join('')
+    const horizon =
+      '#' +
+      hz
+        .map((v) =>
+          Math.round(v / n)
+            .toString(16)
+            .padStart(2, '0'),
+        )
+        .join('')
     manifest.hdri[id] = { sunU: +u.toFixed(4), sunEl: +(90 - (sy / sw / H) * 180).toFixed(1), horizon }
   }
 }
@@ -156,17 +174,31 @@ async function models(manifest) {
     let tris = 0
     for (const m of total.meshes ?? []) for (const p of m.primitives) tris += (total.accessors[p.indices]?.count ?? 0) / 3
     const ratio = Math.min(1, cfg.tris / Math.max(tris, 1))
-    execFileSync(bin, [
-      'optimize', src, out,
-      '--compress', 'meshopt',
-      '--texture-compress', 'webp',
-      '--texture-size', '1024',
-      '--simplify', ratio < 0.98 ? 'true' : 'false',
-      '--simplify-ratio', ratio.toFixed(3),
-      '--simplify-error', '0.004',
-      '--instance', 'false',
-      '--palette', 'false',
-    ], { stdio: ['ignore', 'ignore', 'inherit'] })
+    execFileSync(
+      bin,
+      [
+        'optimize',
+        src,
+        out,
+        '--compress',
+        'meshopt',
+        '--texture-compress',
+        'webp',
+        '--texture-size',
+        '1024',
+        '--simplify',
+        ratio < 0.98 ? 'true' : 'false',
+        '--simplify-ratio',
+        ratio.toFixed(3),
+        '--simplify-error',
+        '0.004',
+        '--instance',
+        'false',
+        '--palette',
+        'false',
+      ],
+      { stdio: ['ignore', 'ignore', 'inherit'] },
+    )
     manifest.models[id] = { kB: Math.round(statSync(out).size / 1024), srcTris: Math.round(tris) }
     console.log('  →', manifest.models[id].kB, 'kB,', Math.round(tris), 'triángulos de origen')
   }
@@ -181,6 +213,7 @@ writeFileSync(
   join(OUT, 'LICENCIA.txt'),
   'Los archivos de esta carpeta vienen de Poly Haven (https://polyhaven.com) y se publican bajo CC0 1.0:\n' +
     'se pueden usar, modificar y redistribuir sin atribución. Aquí están recomprimidos (webp, jpg, meshopt).\n\n' +
-    [...Object.keys(TEXTURES), ...HDRIS, ...Object.keys(MODELS)].map((id) => `- ${id}: https://polyhaven.com/a/${id}`).join('\n') + '\n',
+    [...Object.keys(TEXTURES), ...HDRIS, ...Object.keys(MODELS)].map((id) => `- ${id}: https://polyhaven.com/a/${id}`).join('\n') +
+    '\n',
 )
 console.log('listo → public/ph y src/lib/ph.gen.json')

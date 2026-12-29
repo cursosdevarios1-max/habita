@@ -14,11 +14,16 @@ function Card({ p }: { p: Project }) {
   const area = rooms.reduce((s, r) => s + r.area, 0)
   return (
     <article className="proj-card" onClick={() => openProject(p)}>
-      <div className="art">{p.plan.walls.length ? <PlanArt plan={p.plan} rooms={rooms} /> : <span className="muted">Lienzo vacío</span>}</div>
+      <div className="art">
+        {p.plan.walls.length ? <PlanArt plan={p.plan} rooms={rooms} /> : <span className="muted">Lienzo vacío</span>}
+      </div>
       <footer>
         <div>
           <b>{p.name}</b>
-          <span>{rooms.length ? `${fmtArea(area)} · ${rooms.length} ${rooms.length === 1 ? 'espacio' : 'espacios'}` : 'Sin muros'} · {new Date(p.updatedAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</span>
+          <span>
+            {rooms.length ? `${fmtArea(area)} · ${rooms.length} ${rooms.length === 1 ? 'espacio' : 'espacios'}` : 'Sin muros'} ·{' '}
+            {new Date(p.updatedAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}
+          </span>
         </div>
         <button
           className="icon-btn"
@@ -41,8 +46,18 @@ export function Home() {
   const file = useRef<HTMLInputElement>(null)
   const starts = [
     { id: 'room' as Flow, icon: <BedDouble size={22} />, t: 'Un cuarto', d: 'Dame medidas y usos; te propongo cómo acomodarlo.' },
-    { id: 'house' as Flow, icon: <Building2 size={22} />, t: 'Una casa desde cero', d: 'Terreno, recámaras y baños: genero la distribución.' },
-    { id: 'plan' as Flow, icon: <FileImage size={22} />, t: 'Desde un plano o dibujo', d: 'Sube la imagen; detecto los muros o los calcas.' },
+    {
+      id: 'house' as Flow,
+      icon: <Building2 size={22} />,
+      t: 'Una casa desde cero',
+      d: 'Terreno, recámaras y baños: genero la distribución.',
+    },
+    {
+      id: 'plan' as Flow,
+      icon: <FileImage size={22} />,
+      t: 'Desde un plano o dibujo',
+      d: 'Sube la imagen; detecto los muros o los calcas.',
+    },
     { id: 'blank' as Flow, icon: <PencilRuler size={22} />, t: 'Dibujar mi plano', d: 'Lienzo en blanco con muros, puertas y ventanas.' },
   ]
   return (
@@ -52,7 +67,16 @@ export function Home() {
         <h1>Prueba tu espacio antes de mover un solo mueble.</h1>
         <p className="lead">Pasa de medidas, un plano o un dibujo a un modelo 3D que puedes reacomodar, recorrer por dentro y calificar.</p>
         <div className="hero-cta">
-          <button className="btn primary big" onClick={() => { startWizard(null); go('wizard') }}>Nuevo proyecto<ArrowRight size={18} /></button>
+          <button
+            className="btn primary big"
+            onClick={() => {
+              startWizard(null)
+              go('wizard')
+            }}
+          >
+            Nuevo proyecto
+            <ArrowRight size={18} />
+          </button>
           <button
             className="btn ghost big"
             onClick={() => {
@@ -90,26 +114,41 @@ export function Home() {
       <section className="projects" id="proyectos">
         <header>
           <h2>Tus proyectos</h2>
-          <input ref={file} type="file" accept=".json,application/json" hidden onChange={async (e) => {
-            const f = e.target.files?.[0]
-            e.target.value = ''
-            if (!f) return
-            try {
-              const p = JSON.parse(await f.text()) as Project
-              if (!p.plan || !Array.isArray(p.plan.walls)) throw new Error('formato')
-              openProject({ ...newProject(p.kind ?? 'blank', p.name ?? 'Importado', p.plan), ...p, id: uid('p'), updatedAt: Date.now() })
-            } catch {
-              notify('Ese archivo no es un proyecto de Habita.')
-            }
-          }} />
-          <button className="btn ghost" onClick={() => file.current?.click()}><Upload size={15} />Importar</button>
+          <input
+            ref={file}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            onChange={async (e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (!f) return
+              try {
+                const p = JSON.parse(await f.text()) as Project
+                if (!p.plan || !Array.isArray(p.plan.walls)) throw new Error('formato')
+                openProject({ ...newProject(p.kind ?? 'blank', p.name ?? 'Importado', p.plan), ...p, id: uid('p'), updatedAt: Date.now() })
+              } catch {
+                notify('Ese archivo no es un proyecto de Habita.')
+              }
+            }}
+          />
+          <button className="btn ghost" onClick={() => file.current?.click()}>
+            <Upload size={15} />
+            Importar
+          </button>
         </header>
         {projects.length ? (
-          <div className="proj-grid">{projects.map((p) => <Card key={p.id} p={p} />)}</div>
+          <div className="proj-grid">
+            {projects.map((p) => (
+              <Card key={p.id} p={p} />
+            ))}
+          </div>
         ) : (
           <div className="empty panel">
             <p>Todavía no tienes proyectos. Se guardan solos en este navegador.</p>
-            <button className="btn soft" onClick={() => go('wizard')}>Crear el primero</button>
+            <button className="btn soft" onClick={() => go('wizard')}>
+              Crear el primero
+            </button>
           </div>
         )}
       </section>

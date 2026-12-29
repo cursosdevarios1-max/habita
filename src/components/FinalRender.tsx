@@ -43,7 +43,10 @@ export function FinalRender({ name, onClose }: { name: string; onClose: () => vo
   exposureRef.current = exposure
 
   useEffect(() => {
-    const get = live.get, env = live.env, el = canvas.current, top = still.current
+    const get = live.get,
+      env = live.env,
+      el = canvas.current,
+      top = still.current
     if (!get || !env || !el || !top) {
       setError('Abre primero una vista 3D.')
       return
@@ -54,7 +57,8 @@ export function FinalRender({ name, onClose }: { name: string; onClose: () => vo
     // y por fuera, recortada a la casa: sin el espacio que ocupan los paneles
     const { camera, aspect } = shotCamera(cam, st.size.width, st.size.height, view !== 'walk')
     const { samples, width: W } = QUALITY.find((q) => q.id === quality)!
-    const width = Math.round(W / 2) * 2, height = Math.max(200, Math.round(W / aspect / 2) * 2)
+    const width = Math.round(W / 2) * 2,
+      height = Math.max(200, Math.round(W / aspect / 2) * 2)
     let gone = false
     setError('')
     setP({ stage: 'building', samples: 0, of: samples, seconds: 0 })
@@ -65,29 +69,30 @@ export function FinalRender({ name, onClose }: { name: string; onClose: () => vo
     new Promise((r) => setTimeout(r, 60))
       .then(() => (gone ? null : import('../lib/pathtrace')))
       .then((m) =>
-        !m ? null :
-        m.startTrace({
-          canvas: el,
-          still: top,
-          scene: st.scene as never,
-          camera: camera as never,
-          env,
-          width,
-          height,
-          samples,
-          denoise: true,
-          bounces: view === 'walk' ? 6 : 4,
-          exposure: exposureRef.current,
-          // las lámparas están calibradas para la vista en vivo, que casi no rebota luz; con todos los rebotes
-          // de un cuarto cerrado la misma lámpara rinde más del doble
-          lampGain: view === 'exterior' ? 0.55 : view === 'walk' ? 0.45 : 1,
-          onProgress: (q) => {
-            if (gone) return
-            if (q.preview) stillExp.current = stillExp.current || exposureRef.current
-            else stillExp.current = 0
-            setP(q)
-          },
-        }),
+        !m
+          ? null
+          : m.startTrace({
+              canvas: el,
+              still: top,
+              scene: st.scene as never,
+              camera: camera as never,
+              env,
+              width,
+              height,
+              samples,
+              denoise: true,
+              bounces: view === 'walk' ? 6 : 4,
+              exposure: exposureRef.current,
+              // las lámparas están calibradas para la vista en vivo, que casi no rebota luz; con todos los rebotes
+              // de un cuarto cerrado la misma lámpara rinde más del doble
+              lampGain: view === 'exterior' ? 0.55 : view === 'walk' ? 0.45 : 1,
+              onProgress: (q) => {
+                if (gone) return
+                if (q.preview) stillExp.current = stillExp.current || exposureRef.current
+                else stillExp.current = 0
+                setP(q)
+              },
+            }),
       )
       .then((h) => {
         if (!h) return
@@ -125,28 +130,67 @@ export function FinalRender({ name, onClose }: { name: string; onClose: () => vo
     <div className="final" role="dialog" aria-label="Render final">
       <div className="final-stage">
         <canvas ref={canvas} />
-        <canvas ref={still} className="final-still" style={{ display: p.preview ? undefined : 'none', filter: p.preview && stillExp.current ? `brightness(${(exposure / stillExp.current).toFixed(2)})` : undefined }} />
+        <canvas
+          ref={still}
+          className="final-still"
+          style={{
+            display: p.preview ? undefined : 'none',
+            filter: p.preview && stillExp.current ? `brightness(${(exposure / stillExp.current).toFixed(2)})` : undefined,
+          }}
+        />
         {error && <p className="final-error">{error}</p>}
       </div>
       <footer className="final-bar">
         <div className="final-info">
-          <b><Sparkles size={15} />Render final</b>
+          <b>
+            <Sparkles size={15} />
+            Render final
+          </b>
           <span>
-            {error ? 'Sin imagen' : p.preview && p.stage === 'denoising' ? 'Vista previa lista, afinando…' : p.stage === 'rendering' ? `${p.preview ? 'Vista previa lista, afinando' : STAGE.rendering} · ${p.samples} de ${p.of} muestras · ${secs} s` : p.stage === 'done' ? `Listo · ${p.of} muestras · ${secs} s` : STAGE[p.stage]}
+            {error
+              ? 'Sin imagen'
+              : p.preview && p.stage === 'denoising'
+                ? 'Vista previa lista, afinando…'
+                : p.stage === 'rendering'
+                  ? `${p.preview ? 'Vista previa lista, afinando' : STAGE.rendering} · ${p.samples} de ${p.of} muestras · ${secs} s`
+                  : p.stage === 'done'
+                    ? `Listo · ${p.of} muestras · ${secs} s`
+                    : STAGE[p.stage]}
           </span>
-          <i><u style={{ width: `${frac * 100}%` }} /></i>
+          <i>
+            <u style={{ width: `${frac * 100}%` }} />
+          </i>
         </div>
         <label className="final-exp" title="Exposición: aclara u oscurece la imagen sin volver a trazarla">
           Exposición
-          <input type="range" min={0.4} max={3} step={0.05} value={exposure} onChange={(e) => { const v = +e.target.value; setExposure(v); handle.current?.setExposure(v) }} />
+          <input
+            type="range"
+            min={0.4}
+            max={3}
+            step={0.05}
+            value={exposure}
+            onChange={(e) => {
+              const v = +e.target.value
+              setExposure(v)
+              handle.current?.setExposure(v)
+            }}
+          />
         </label>
         <div className="seg">
           {QUALITY.map((q) => (
-            <button key={q.id} className={quality === q.id ? 'on' : ''} onClick={() => setQuality(q.id)}>{q.name}</button>
+            <button key={q.id} className={quality === q.id ? 'on' : ''} onClick={() => setQuality(q.id)}>
+              {q.name}
+            </button>
           ))}
         </div>
-        <button className="btn ghost" onClick={save} disabled={!!error || p.stage === 'building' || p.stage === 'compiling'}><Download size={16} />Guardar PNG</button>
-        <button className="btn primary" onClick={onClose}><X size={16} />Cerrar</button>
+        <button className="btn ghost" onClick={save} disabled={!!error || p.stage === 'building' || p.stage === 'compiling'}>
+          <Download size={16} />
+          Guardar PNG
+        </button>
+        <button className="btn primary" onClick={onClose}>
+          <X size={16} />
+          Cerrar
+        </button>
       </footer>
     </div>,
     document.body,

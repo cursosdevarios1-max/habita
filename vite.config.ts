@@ -26,7 +26,14 @@ function diagLog(): Plugin {
           mkdirSync(dir, { recursive: true })
           if (existsSync(file) && statSync(file).size > 2_000_000) renameSync(file, join(dir, 'habita.anterior.log'))
           const at = new Date().toISOString()
-          appendFileSync(file, body.split('\n').filter(Boolean).map((l) => `${at} ${l}\n`).join(''))
+          appendFileSync(
+            file,
+            body
+              .split('\n')
+              .filter(Boolean)
+              .map((l) => `${at} ${l}\n`)
+              .join(''),
+          )
           res.statusCode = 204
           res.end()
         })

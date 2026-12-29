@@ -16,7 +16,8 @@ export async function bench(frames = 30, turn = 0.01) {
   let t = st.clock.elapsedTime
   for (let i = 0; i < frames + 5; i++) {
     if (c && turn) {
-      const x = cam.position.x - c.target.x, z = cam.position.z - c.target.z
+      const x = cam.position.x - c.target.x,
+        z = cam.position.z - c.target.z
       cam.position.x = c.target.x + x * Math.cos(turn) - z * Math.sin(turn)
       cam.position.z = c.target.z + x * Math.sin(turn) + z * Math.cos(turn)
       c.update()
@@ -33,7 +34,12 @@ export async function bench(frames = 30, turn = 0.01) {
   info.autoReset = true
   st.setFrameloop(mode)
   ts.sort((a, b) => a - b)
-  return { ms: +ts[ts.length >> 1].toFixed(1), p95: +ts[Math.floor(ts.length * 0.95)].toFixed(1), dpr: +st.gl.getPixelRatio().toFixed(2), ...out }
+  return {
+    ms: +ts[ts.length >> 1].toFixed(1),
+    p95: +ts[Math.floor(ts.length * 0.95)].toFixed(1),
+    dpr: +st.gl.getPixelRatio().toFixed(2),
+    ...out,
+  }
 }
 
 /**
@@ -42,7 +48,8 @@ export async function bench(frames = 30, turn = 0.01) {
  */
 export async function flicker(n = 200, step = 0.01, limit = 900) {
   const st = live.get!()
-  const w = 320, h = 200
+  const w = 320,
+    h = 200
   const c = document.createElement('canvas')
   c.width = w
   c.height = h
@@ -52,10 +59,14 @@ export async function flicker(n = 200, step = 0.01, limit = 900) {
   const diag = (window as unknown as { __diag?: { k: string }[] }).__diag ?? []
   st.setFrameloop('never')
   let t = st.clock.elapsedTime
-  let a: Float32Array | null = null, b: Float32Array | null = null
-  const tot: number[] = [], lum: number[] = [], hits: unknown[] = []
+  let a: Float32Array | null = null,
+    b: Float32Array | null = null
+  const tot: number[] = [],
+    lum: number[] = [],
+    hits: unknown[] = []
   for (let i = 0; i < n; i++) {
-    const X = cam.position.x - o.target.x, Z = cam.position.z - o.target.z
+    const X = cam.position.x - o.target.x,
+      Z = cam.position.z - o.target.z
     cam.position.x = o.target.x + X * Math.cos(step) - Z * Math.sin(step)
     cam.position.z = o.target.z + X * Math.sin(step) + Z * Math.cos(step)
     o.update()
@@ -73,11 +84,21 @@ export async function flicker(n = 200, step = 0.01, limit = 900) {
     if (a && b) {
       let s = 0
       for (let k = 0; k < g.length; k++) {
-        const p = b[k] - a[k], q = b[k] - g[k]
+        const p = b[k] - a[k],
+          q = b[k] - g[k]
         if (Math.abs(p) > 10 && Math.abs(q) > 10 && p * q > 0) s++
       }
       tot.push(s)
-      if (s > limit) hits.push([i - 1, s, +lum[i - 1].toFixed(1), diag.slice(e0).map((e) => e.k).join()])
+      if (s > limit)
+        hits.push([
+          i - 1,
+          s,
+          +lum[i - 1].toFixed(1),
+          diag
+            .slice(e0)
+            .map((e) => e.k)
+            .join(),
+        ])
     }
     a = b
     b = g
@@ -86,5 +107,11 @@ export async function flicker(n = 200, step = 0.01, limit = 900) {
   st.setFrameloop('demand')
   let jump = 0
   for (let i = 1; i < lum.length; i++) jump = Math.max(jump, Math.abs(lum[i] - lum[i - 1]))
-  return { media: Math.round(tot.reduce((p, q) => p + q, 0) / tot.length), max: Math.max(...tot), saltoLuz: +jump.toFixed(2), destellos: hits.length, hits: hits.slice(0, 10) }
+  return {
+    media: Math.round(tot.reduce((p, q) => p + q, 0) / tot.length),
+    max: Math.max(...tot),
+    saltoLuz: +jump.toFixed(2),
+    destellos: hits.length,
+    hits: hits.slice(0, 10),
+  }
 }

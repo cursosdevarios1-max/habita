@@ -25,7 +25,8 @@ export function leafTexture(): THREE.CanvasTexture {
   // una ramita central y hojas a los lados
   for (let b = 0; b < 3; b++) {
     const ang = -Math.PI / 2 + (b - 1) * 0.75 + (r() - 0.5) * 0.3
-    const ox = S / 2, oy = S * 0.82
+    const ox = S / 2,
+      oy = S * 0.82
     const len = S * (0.55 + r() * 0.16)
     ctx.strokeStyle = '#4a3b28'
     ctx.lineWidth = 3
@@ -81,8 +82,18 @@ function cardsGeometry(seed: number, clumps: Clump[], size: number, floor = -Inf
   const e = new THREE.Euler()
   const v = new THREE.Vector3()
   const n = new THREE.Vector3()
-  const corners = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]
-  const uvs = [[0, 0], [1, 0], [1, 1], [0, 1]]
+  const corners = [
+    [-0.5, -0.5],
+    [0.5, -0.5],
+    [0.5, 0.5],
+    [-0.5, 0.5],
+  ]
+  const uvs = [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [0, 1],
+  ]
   let k = 0
   for (const c of clumps) {
     for (let i = 0; i < c.cards; i++) {
@@ -90,7 +101,9 @@ function cardsGeometry(seed: number, clumps: Clump[], size: number, floor = -Inf
       const th = r() * Math.PI * 2
       const ph = Math.acos(2 * r() - 1)
       const rad = 0.45 + 0.55 * Math.cbrt(r())
-      const ux = Math.sin(ph) * Math.cos(th), uy = Math.cos(ph), uz = Math.sin(ph) * Math.sin(th)
+      const ux = Math.sin(ph) * Math.cos(th),
+        uy = Math.cos(ph),
+        uz = Math.sin(ph) * Math.sin(th)
       const px = c.x + ux * rad * c.rx
       const py = Math.max(floor, c.y + uy * rad * c.ry)
       const pz = c.z + uz * rad * c.rz
@@ -123,7 +136,11 @@ function cardsGeometry(seed: number, clumps: Clump[], size: number, floor = -Inf
   return g
 }
 
-export type TreeModel = { canopy: THREE.BufferGeometry; trunk: { pos: [number, number, number]; dir: [number, number, number]; r0: number; r1: number; len: number }[]; height: number }
+export type TreeModel = {
+  canopy: THREE.BufferGeometry
+  trunk: { pos: [number, number, number]; dir: [number, number, number]; r0: number; r1: number; len: number }[]
+  height: number
+}
 
 const trees = new Map<number, TreeModel>()
 
@@ -140,14 +157,20 @@ export function treeModel(variant: number): TreeModel {
     const a = (i / branches) * Math.PI * 2 + r() * 0.8
     const tilt = 0.45 + r() * 0.4
     const len = 1.1 + r() * 0.7
-    const dx = Math.sin(tilt) * Math.cos(a), dz = Math.sin(tilt) * Math.sin(a), dy = Math.cos(tilt)
+    const dx = Math.sin(tilt) * Math.cos(a),
+      dz = Math.sin(tilt) * Math.sin(a),
+      dy = Math.cos(tilt)
     const by = trunkH - 0.15 - r() * 0.25
     trunk.push({
-      pos: [dx * len / 2, by + dy * len / 2, dz * len / 2],
+      pos: [(dx * len) / 2, by + (dy * len) / 2, (dz * len) / 2],
       dir: [dx, dy, dz],
-      r0: 0.05, r1: 0.022, len,
+      r0: 0.05,
+      r1: 0.022,
+      len,
     })
-    const ex = dx * len, ey = by + dy * len, ez = dz * len
+    const ex = dx * len,
+      ey = by + dy * len,
+      ez = dz * len
     const s = 0.75 + r() * 0.45
     clumps.push({ x: ex, y: ey + 0.25, z: ez, rx: 0.95 * s, ry: 0.7 * s, rz: 0.95 * s, cards: 150 })
   }
@@ -180,10 +203,20 @@ let leafMat: THREE.MeshStandardMaterial | null = null
 let leafDepth: THREE.MeshDepthMaterial | null = null
 
 function makeLeaf(): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ map: leafTexture(), alphaTest: 0.45, side: THREE.DoubleSide, vertexColors: true, roughness: 0.82, metalness: 0 })
+  const m = new THREE.MeshStandardMaterial({
+    map: leafTexture(),
+    alphaTest: 0.45,
+    side: THREE.DoubleSide,
+    vertexColors: true,
+    roughness: 0.82,
+    metalness: 0,
+  })
   m.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0;\nvec3 normal = normalize( vNormal );\nvec3 nonPerturbedNormal = normal;')
+      .replace(
+        '#include <normal_fragment_begin>',
+        'float faceDirection = 1.0;\nvec3 normal = normalize( vNormal );\nvec3 nonPerturbedNormal = normal;',
+      )
       // la hoja es delgada: a contraluz el sol la atraviesa y sale más amarilla
       .replace(
         '#include <lights_fragment_end>',
@@ -201,7 +234,12 @@ function makeLeaf(): THREE.MeshStandardMaterial {
 
 /** material de hojas: recorte por alfa, dos caras y sin invertir la normal en la cara trasera; `far`: sin lámparas */
 export function foliageMaterial(far = false): { mat: THREE.MeshStandardMaterial; depth: THREE.MeshDepthMaterial } {
-  leafDepth ??= new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leafTexture(), alphaTest: 0.45, side: THREE.DoubleSide })
+  leafDepth ??= new THREE.MeshDepthMaterial({
+    depthPacking: THREE.RGBADepthPacking,
+    map: leafTexture(),
+    alphaTest: 0.45,
+    side: THREE.DoubleSide,
+  })
   if (far) return { mat: farMat(makeLeaf()), depth: leafDepth }
   leafMat ??= makeLeaf()
   return { mat: leafMat, depth: leafDepth }

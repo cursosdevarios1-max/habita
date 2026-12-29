@@ -18,7 +18,8 @@ export function wake(ms = 350) {
 /** nitidez relativa mientras hay movimiento; quieta, la imagen siempre queda al máximo */
 const LEVELS = [1, 0.8, 0.64, 0.5]
 /** más de 24 ms por cuadro se siente trabado; por debajo de 17.6 hay margen para subir */
-const SLOW = 24, FAST = 17.6
+const SLOW = 24,
+  FAST = 17.6
 const MAX_DPR = 1.75
 
 /** el nivel que aguanta este equipo se recuerda por vista: no se vuelve a buscar en cada giro */

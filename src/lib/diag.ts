@@ -27,16 +27,26 @@ function flush() {
   timer = 0
   const lines = pending
   pending = []
-  if (lines.length) fetch('/__habita/log', { method: 'POST', body: lines.map((l) => JSON.stringify(l)).join('\n') + '\n', keepalive: true }).catch(() => {})
+  if (lines.length)
+    fetch('/__habita/log', { method: 'POST', body: lines.map((l) => JSON.stringify(l)).join('\n') + '\n', keepalive: true }).catch(() => {})
 }
 
-const clean = (v: unknown) => String(v ?? '').replace(/data:[^\s"')]+/g, 'data:…').slice(0, 400)
+const clean = (v: unknown) =>
+  String(v ?? '')
+    .replace(/data:[^\s"')]+/g, 'data:…')
+    .slice(0, 400)
 
 let started = false
 export function startDiag() {
   if (started) return
   started = true
-  log('inicio', { dpr: devicePixelRatio, w: innerWidth, h: innerHeight, nucleos: navigator.hardwareConcurrency, webgpu: 'gpu' in navigator })
+  log('inicio', {
+    dpr: devicePixelRatio,
+    w: innerWidth,
+    h: innerHeight,
+    nucleos: navigator.hardwareConcurrency,
+    webgpu: 'gpu' in navigator,
+  })
   window.addEventListener('error', (e) => log('error', { msg: clean(e.message), en: clean(e.filename?.split('/').pop()) + ':' + e.lineno }))
   window.addEventListener('unhandledrejection', (e) => log('error', { msg: clean((e.reason as Error)?.message ?? e.reason) }))
   try {

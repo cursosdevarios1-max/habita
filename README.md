@@ -6,10 +6,10 @@ Diseña tu espacio en 3D desde el navegador: sube un plano, da las medidas o dib
 
 ![Exterior con cielo](capturas/v3-exterior-con-cielo.jpg)
 
-| Sala y cocina | Recámara y baño |
-|---|---|
+| Sala y cocina                          | Recámara y baño                       |
+| -------------------------------------- | ------------------------------------- |
 | ![Sala](capturas/v3-interior-sala.jpg) | ![Recámara](capturas/v3-recamara.jpg) |
-| ![Cocina](capturas/v3-cocina.jpg) | ![Baño](capturas/v3-bano.jpg) |
+| ![Cocina](capturas/v3-cocina.jpg)      | ![Baño](capturas/v3-bano.jpg)         |
 
 ## Qué hace
 
@@ -30,12 +30,12 @@ bun install
 bun run dev
 ```
 
-| Comando | Qué hace |
-|---|---|
-| `bun check` | Revisa los tipos |
-| `bun lint` | Busca errores comunes |
-| `bun fmt` | Da formato al código |
-| `bun test` | Corre las pruebas de la web |
+| Comando          | Qué hace                                             |
+| ---------------- | ---------------------------------------------------- |
+| `bun check`      | Revisa los tipos                                     |
+| `bun lint`       | Busca errores comunes                                |
+| `bun fmt`        | Da formato al código                                 |
+| `bun test`       | Corre las pruebas de la web                          |
 | `bun run verify` | Todo lo anterior más las pruebas del motor, a la vez |
 
 El motor (geometría, acomodo, calificación y luz) está en Rust, en `engine/`, y ya viene compilado en `src/engine/pkg`. Para recompilarlo hacen falta Rust y wasm-pack: `bun run engine`.

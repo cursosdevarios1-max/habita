@@ -142,15 +142,18 @@ export function bakedShader(sh: Shader) {
 /** parte de la clave del programa: el mismo material se compila distinto con y sin luz horneada */
 export const bakedKey = () => (baked.on ? '|horno' : '')
 
-const proto = THREE.MeshStandardMaterial.prototype as unknown as { onBeforeCompile: (sh: Shader) => void; customProgramCacheKey: () => string }
+const proto = THREE.MeshStandardMaterial.prototype as unknown as {
+  onBeforeCompile: (sh: Shader) => void
+  customProgramCacheKey: () => string
+}
 proto.onBeforeCompile = bakedShader
 proto.customProgramCacheKey = () => 'habita' + bakedKey()
-
 
 // Una lámpara que no alcanza un punto no necesita calcular su brillo ahí: con quince focos era lo más caro del cuadro.
 const RE_POINT = /(getPointLightInfo\([\s\S]*?)(\n\s*)(RE_Direct\( directLight)/
 const CHUNK = THREE.ShaderChunk as Record<string, string>
-if (!CHUNK.lights_fragment_begin.includes('if ( directLight.visible ) RE_Direct')) CHUNK.lights_fragment_begin = CHUNK.lights_fragment_begin.replace(RE_POINT, '$1$2if ( directLight.visible ) $3')
+if (!CHUNK.lights_fragment_begin.includes('if ( directLight.visible ) RE_Direct'))
+  CHUNK.lights_fragment_begin = CHUNK.lights_fragment_begin.replace(RE_POINT, '$1$2if ( directLight.visible ) $3')
 
 /**
  * Material del vecindario (calle, césped, casas y árboles de fondo): solo sol y cielo. Las lámparas de la casa no
@@ -160,7 +163,10 @@ export function farMat<T extends THREE.MeshStandardMaterial>(m: T, extra?: { key
   const before = m.onBeforeCompile as unknown as (sh: Shader) => void
   const key = m.customProgramCacheKey.bind(m)
   m.onBeforeCompile = ((sh: Shader) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', CHUNK.lights_fragment_begin.replace('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0'))
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <lights_fragment_begin>',
+      CHUNK.lights_fragment_begin.replace('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0'),
+    )
     extra?.patch(sh)
     before.call(m, sh)
   }) as unknown as typeof m.onBeforeCompile

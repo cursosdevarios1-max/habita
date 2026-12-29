@@ -36,7 +36,8 @@ export function normalFromCanvas(src: HTMLCanvasElement, strength = 2): THREE.Ca
       // Sobel suavizado; el canvas tiene la y hacia abajo y la textura la v hacia arriba
       const dx = (at(x + 1, y) - at(x - 1, y)) * 2 + at(x + 1, y - 1) - at(x - 1, y - 1) + at(x + 1, y + 1) - at(x - 1, y + 1)
       const dy = (at(x, y + 1) - at(x, y - 1)) * 2 + at(x - 1, y + 1) - at(x - 1, y - 1) + at(x + 1, y + 1) - at(x + 1, y - 1)
-      let nx = -dx * strength, ny = dy * strength
+      let nx = -dx * strength,
+        ny = dy * strength
       const l = Math.hypot(nx, ny, 1)
       nx /= l
       ny /= l
@@ -100,7 +101,9 @@ function speckle(ctx: CanvasRenderingContext2D, S: number, base: string, r: () =
   ctx.fillStyle = base
   ctx.fillRect(0, 0, S, S)
   for (let i = 0; i < 60; i++) {
-    const x = r() * S, y = r() * S, rad = S * (0.05 + r() * 0.18)
+    const x = r() * S,
+      y = r() * S,
+      rad = S * (0.05 + r() * 0.18)
     const g = ctx.createRadialGradient(x, y, 0, x, y, rad)
     const c = r() > 0.5 ? '255,255,255' : '0,0,0'
     g.addColorStop(0, `rgba(${c},${0.05 * amt})`)
@@ -147,7 +150,8 @@ export function floorTexture(id: string): Surf {
     for (let i = 0; i < 9; i++) {
       ctx.lineWidth = 0.6 + r() * 1.6
       ctx.beginPath()
-      let x = r() * S, y = 0
+      let x = r() * S,
+        y = 0
       ctx.moveTo(x, y)
       while (y < S) {
         x += (r() - 0.5) * 90
@@ -229,7 +233,8 @@ export function surfaceTexture(kind: 'paver' | 'concrete' | 'grass' | 'soil' | '
       const g = r()
       ctx.strokeStyle = g > 0.5 ? `rgba(150,190,110,${0.12 + r() * 0.2})` : `rgba(30,60,30,${0.12 + r() * 0.2})`
       ctx.lineWidth = 1
-      const x = r() * S, y = r() * S
+      const x = r() * S,
+        y = r() * S
       ctx.beginPath()
       ctx.moveTo(x, y)
       ctx.lineTo(x + (r() - 0.5) * 3, y - 3 - r() * 4)
@@ -290,7 +295,8 @@ export function detailTexture(kind: DetailKind): { map: THREE.Texture; normal: T
     // tejido: hilos cruzados
     ctx.fillStyle = '#f2f2f2'
     ctx.fillRect(0, 0, S, S)
-    const n = 32, q = S / n
+    const n = 32,
+      q = S / n
     for (let j = 0; j < n; j++) {
       for (let i = 0; i < n; i++) {
         const over = (i + j) % 2 === 0
@@ -310,7 +316,8 @@ export function detailTexture(kind: DetailKind): { map: THREE.Texture; normal: T
     ctx.fillStyle = '#f3f3f3'
     ctx.fillRect(0, 0, S, S)
     for (let i = 0; i < 26; i++) {
-      const y = r() * S, hgt = 6 + r() * 34
+      const y = r() * S,
+        hgt = 6 + r() * 34
       ctx.fillStyle = `rgba(${r() > 0.5 ? '255,255,255' : '90,70,50'},${0.03 + r() * 0.05})`
       ctx.fillRect(0, y, S, hgt)
       ctx.fillRect(0, y - S, S, hgt)
@@ -319,7 +326,8 @@ export function detailTexture(kind: DetailKind): { map: THREE.Texture; normal: T
       const y = r() * S
       ctx.strokeStyle = `rgba(70,48,30,${0.03 + r() * 0.09})`
       ctx.lineWidth = 0.4 + r() * 0.9
-      const a = (r() - 0.5) * 9, b = (r() - 0.5) * 9
+      const a = (r() - 0.5) * 9,
+        b = (r() - 0.5) * 9
       // la curva termina a la misma altura que empieza, para que la textura repita sin costura
       for (const o of [-S, 0, S]) {
         ctx.beginPath()
@@ -367,7 +375,8 @@ const clads = new Map<CladKind, Surf>()
 /** tono al azar alrededor de un color, sin salirse de su familia */
 function vary(hex: string, r: () => number, amt: number, warm = 0): string {
   const n = parseInt(hex.slice(1), 16)
-  const k = 1 + (r() - 0.5) * amt, w = (r() - 0.5) * warm
+  const k = 1 + (r() - 0.5) * amt,
+    w = (r() - 0.5) * warm
   const f = (c: number, o: number) => Math.max(0, Math.min(255, Math.round(c * k + o)))
   return `rgb(${f((n >> 16) & 255, w)},${f((n >> 8) & 255, 0)},${f(n & 255, -w)})`
 }
@@ -380,9 +389,12 @@ function grainBoard(ctx: CanvasRenderingContext2D, x: number, y: number, w: numb
   ctx.clip()
   ctx.fillStyle = vary(base, r, 0.26, 14)
   ctx.fillRect(x, y, w, h)
-  const len = up ? h : w, wide = up ? w : h
+  const len = up ? h : w,
+    wide = up ? w : h
   for (let i = 0; i < wide * 0.55; i++) {
-    const o = r() * wide, a = (r() - 0.5) * wide * 0.18, b = (r() - 0.5) * wide * 0.18
+    const o = r() * wide,
+      a = (r() - 0.5) * wide * 0.18,
+      b = (r() - 0.5) * wide * 0.18
     ctx.strokeStyle = r() > 0.3 ? `rgba(45,24,10,${0.05 + r() * 0.13})` : `rgba(255,220,170,${0.04 + r() * 0.08})`
     ctx.lineWidth = 0.6 + r() * 1.5
     ctx.beginPath()
@@ -407,7 +419,8 @@ export function cladTexture(kind: CladKind): Surf {
   c.width = c.height = S
   const ctx = c.getContext('2d')!
   const r = rng(kind.length * 6151 + kind.charCodeAt(1) * 41)
-  let size = 2, strength = 1.2
+  let size = 2,
+    strength = 1.2
   if (kind === 'stone') {
     // laja en hiladas: alturas y largos irregulares, junta oscura y hundida
     size = 2.4
@@ -464,38 +477,45 @@ export function cladTexture(kind: CladKind): Surf {
     // porcelanato rectificado de 60 × 120 cm: veta apenas visible, tono que cambia un poco entre piezas y junta fina
     size = 2.4
     strength = 0.9
-    const cols = 4, rows = 2, tw = S / cols, th = S / rows
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-      ctx.save()
-      ctx.beginPath()
-      ctx.rect(i * tw, j * th, tw, th)
-      ctx.clip()
-      ctx.fillStyle = vary('#e9e7e2', r, 0.05, 4)
-      ctx.fillRect(i * tw, j * th, tw, th)
-      for (let k = 0; k < 26; k++) {
-        const x = i * tw + r() * tw, y = j * th + r() * th, q = 40 + r() * 120
-        const g = ctx.createRadialGradient(x, y, 0, x, y, q)
-        const a = 0.02 + r() * 0.045
-        g.addColorStop(0, r() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(150,142,130,${a})`)
-        g.addColorStop(1, 'rgba(200,195,185,0)')
-        ctx.fillStyle = g
-        ctx.fillRect(i * tw, j * th, tw, th)
-      }
-      for (let k = 0; k < 4; k++) {
-        let x = i * tw + r() * tw, y = j * th
-        ctx.strokeStyle = `rgba(165,158,148,${0.02 + r() * 0.035})`
-        ctx.lineWidth = 3 + r() * 7
+    const cols = 4,
+      rows = 2,
+      tw = S / cols,
+      th = S / rows
+    for (let j = 0; j < rows; j++)
+      for (let i = 0; i < cols; i++) {
+        ctx.save()
         ctx.beginPath()
-        ctx.moveTo(x, y)
-        while (y < (j + 1) * th) {
-          x += (r() - 0.42) * 46
-          y += 14 + r() * 34
-          ctx.lineTo(x, y)
+        ctx.rect(i * tw, j * th, tw, th)
+        ctx.clip()
+        ctx.fillStyle = vary('#e9e7e2', r, 0.05, 4)
+        ctx.fillRect(i * tw, j * th, tw, th)
+        for (let k = 0; k < 26; k++) {
+          const x = i * tw + r() * tw,
+            y = j * th + r() * th,
+            q = 40 + r() * 120
+          const g = ctx.createRadialGradient(x, y, 0, x, y, q)
+          const a = 0.02 + r() * 0.045
+          g.addColorStop(0, r() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(150,142,130,${a})`)
+          g.addColorStop(1, 'rgba(200,195,185,0)')
+          ctx.fillStyle = g
+          ctx.fillRect(i * tw, j * th, tw, th)
         }
-        ctx.stroke()
+        for (let k = 0; k < 4; k++) {
+          let x = i * tw + r() * tw,
+            y = j * th
+          ctx.strokeStyle = `rgba(165,158,148,${0.02 + r() * 0.035})`
+          ctx.lineWidth = 3 + r() * 7
+          ctx.beginPath()
+          ctx.moveTo(x, y)
+          while (y < (j + 1) * th) {
+            x += (r() - 0.42) * 46
+            y += 14 + r() * 34
+            ctx.lineTo(x, y)
+          }
+          ctx.stroke()
+        }
+        ctx.restore()
       }
-      ctx.restore()
-    }
     ctx.fillStyle = 'rgba(150,146,139,0.9)'
     for (let i = 0; i < cols; i++) ctx.fillRect(i * tw - 0.8, 0, 1.6, S)
     for (let j = 0; j < rows; j++) ctx.fillRect(0, j * th - 0.8, S, 1.6)
@@ -508,10 +528,14 @@ export function cladTexture(kind: CladKind): Surf {
     ctx.fillStyle = '#1c130c'
     ctx.fillRect(0, 0, S, S)
     const base = kind === 'deck' ? '#8f6b4c' : '#a4703f'
-    const q = S / n, gap = kind === 'deck' ? 5 : 4
+    const q = S / n,
+      gap = kind === 'deck' ? 5 : 4
     for (let i = 0; i < n; i++) {
       const cut = kind === 'deck' ? S * (0.2 + r() * 0.6) : -1
-      const put = (a: number, b: number) => (up ? grainBoard(ctx, i * q + gap / 2, a, q - gap, b - a, base, r, true) : grainBoard(ctx, a, i * q + gap / 2, b - a, q - gap, base, r, false))
+      const put = (a: number, b: number) =>
+        up
+          ? grainBoard(ctx, i * q + gap / 2, a, q - gap, b - a, base, r, true)
+          : grainBoard(ctx, a, i * q + gap / 2, b - a, q - gap, base, r, false)
       if (cut > 0) {
         put(0, cut - 2)
         put(cut + 2, S)
@@ -522,11 +546,13 @@ export function cladTexture(kind: CladKind): Surf {
     strength = 0.8
     ctx.fillStyle = '#dff1f2'
     ctx.fillRect(0, 0, S, S)
-    const n = 20, q = S / n
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      ctx.fillStyle = vary(r() > 0.25 ? '#8fcbd3' : '#5fb0c0', r, 0.24)
-      ctx.fillRect(i * q + 1.2, j * q + 1.2, q - 2.4, q - 2.4)
-    }
+    const n = 20,
+      q = S / n
+    for (let j = 0; j < n; j++)
+      for (let i = 0; i < n; i++) {
+        ctx.fillStyle = vary(r() > 0.25 ? '#8fcbd3' : '#5fb0c0', r, 0.24)
+        ctx.fillRect(i * q + 1.2, j * q + 1.2, q - 2.4, q - 2.4)
+      }
   } else if (kind === 'asphalt') {
     size = 3
     speckle(ctx, S, '#4b4c4f', r, 0.6)
@@ -544,8 +570,17 @@ export function cladTexture(kind: CladKind): Surf {
       const g = r()
       ctx.strokeStyle = g > 0.55 ? `rgba(176,200,118,${0.1 + r() * 0.2})` : `rgba(52,78,32,${0.1 + r() * 0.22})`
       ctx.lineWidth = 0.8 + r() * 0.7
-      const x = r() * S, y = r() * S, a = r() * 6.28, l = 4 + r() * 6
-      for (const [ox, oy] of [[0, 0], [S, 0], [0, S], [-S, 0], [0, -S]]) {
+      const x = r() * S,
+        y = r() * S,
+        a = r() * 6.28,
+        l = 4 + r() * 6
+      for (const [ox, oy] of [
+        [0, 0],
+        [S, 0],
+        [0, S],
+        [-S, 0],
+        [0, -S],
+      ]) {
         if (x + ox < -12 || x + ox > S + 12 || y + oy < -12 || y + oy > S + 12) continue
         ctx.beginPath()
         ctx.moveTo(x + ox, y + oy)
@@ -569,7 +604,8 @@ export function artTexture(cols: string[], seed: number): THREE.CanvasTexture {
   const key = cols.join() + seed
   const hit = arts.get(key)
   if (hit) return hit
-  const W = 384, H = 512
+  const W = 384,
+    H = 512
   const c = document.createElement('canvas')
   c.width = W
   c.height = H
@@ -598,7 +634,7 @@ export function artTexture(cols: string[], seed: number): THREE.CanvasTexture {
   } else if (kind === 1) {
     // arcos concéntricos
     for (let i = 0; i < 5; i++) {
-      ctx.fillStyle = i % 2 ? '#efe9de' : cols[(i / 2) % cols.length | 0]
+      ctx.fillStyle = i % 2 ? '#efe9de' : cols[((i / 2) % cols.length) | 0]
       const q = W * (0.4 - i * 0.07)
       ctx.beginPath()
       ctx.arc(W / 2, H * 0.55, q, Math.PI, 0)

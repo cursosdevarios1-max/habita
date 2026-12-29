@@ -75,7 +75,14 @@ export type PbrSpec = {
   /** gira la textura un cuarto de vuelta: la veta corre a lo largo de u */
   turn?: boolean
 }
-type Look = { map: THREE.Texture | null; normalMap: THREE.Texture | null; roughnessMap: THREE.Texture | null; color: THREE.Color; roughness: number; normalScale: THREE.Vector2 }
+type Look = {
+  map: THREE.Texture | null
+  normalMap: THREE.Texture | null
+  roughnessMap: THREE.Texture | null
+  color: THREE.Color
+  roughness: number
+  normalScale: THREE.Vector2
+}
 type Entry = { spec: PbrSpec; orig: Look; real?: Look }
 const mats = new Map<THREE.MeshStandardMaterial, Entry>()
 
@@ -104,13 +111,26 @@ function variant(t: THREE.Texture, rep: number, turn: boolean): THREE.Texture {
  */
 export function phMat<T extends THREE.MeshStandardMaterial>(m: T, spec: PbrSpec): T {
   if (mats.has(m)) return m
-  const entry: Entry = { spec, orig: { map: m.map, normalMap: m.normalMap, roughnessMap: m.roughnessMap, color: m.color.clone(), roughness: m.roughness, normalScale: m.normalScale.clone() } }
+  const entry: Entry = {
+    spec,
+    orig: {
+      map: m.map,
+      normalMap: m.normalMap,
+      roughnessMap: m.roughnessMap,
+      color: m.color.clone(),
+      roughness: m.roughness,
+      normalScale: m.normalScale.clone(),
+    },
+  }
   mats.set(m, entry)
   const info = TEX[spec.id]
   const rep = spec.size / (spec.m ?? info.m)
   Promise.all(info.maps.map((k) => loadTex(spec.id, k)))
     .then((ts) => {
-      const by = Object.fromEntries(info.maps.map((k, i) => [k, variant(ts[i], rep, !!spec.turn)])) as Record<string, THREE.Texture | undefined>
+      const by = Object.fromEntries(info.maps.map((k, i) => [k, variant(ts[i], rep, !!spec.turn)])) as Record<
+        string,
+        THREE.Texture | undefined
+      >
       const o = entry.orig
       const color = o.color.clone()
       if (by.diff && info.mean) {
@@ -153,21 +173,23 @@ const skies = new Map<HdriId, Promise<Sky>>()
 function loadSky(id: HdriId): Promise<Sky> {
   let p = skies.get(id)
   if (!p) {
-    p = Promise.all([new HDRLoader().loadAsync(`${BASE}hdri/${id}_1k.hdr`), texLoader.loadAsync(`${BASE}hdri/${id}_bg.jpg`)]).then(([hdr, bg]) => {
-      // el disco del sol vale miles: se recorta para que no duplique a la luz direccional ni deje chispas
-      // en los reflejos. En medio flotante los valores positivos conservan el orden al compararlos como enteros.
-      const d = hdr.image.data as Uint16Array
-      const top = THREE.DataUtils.toHalfFloat(14)
-      for (let i = 0; i < d.length; i += 4) {
-        if (d[i] > top) d[i] = top
-        if (d[i + 1] > top) d[i + 1] = top
-        if (d[i + 2] > top) d[i + 2] = top
-      }
-      hdr.needsUpdate = true
-      bg.colorSpace = THREE.SRGBColorSpace
-      bg.anisotropy = 4
-      return { hdr, bg, ...gen.hdri[id] }
-    })
+    p = Promise.all([new HDRLoader().loadAsync(`${BASE}hdri/${id}_1k.hdr`), texLoader.loadAsync(`${BASE}hdri/${id}_bg.jpg`)]).then(
+      ([hdr, bg]) => {
+        // el disco del sol vale miles: se recorta para que no duplique a la luz direccional ni deje chispas
+        // en los reflejos. En medio flotante los valores positivos conservan el orden al compararlos como enteros.
+        const d = hdr.image.data as Uint16Array
+        const top = THREE.DataUtils.toHalfFloat(14)
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i] > top) d[i] = top
+          if (d[i + 1] > top) d[i + 1] = top
+          if (d[i + 2] > top) d[i + 2] = top
+        }
+        hdr.needsUpdate = true
+        bg.colorSpace = THREE.SRGBColorSpace
+        bg.anisotropy = 4
+        return { hdr, bg, ...gen.hdri[id] }
+      },
+    )
     skies.set(id, p)
   }
   return p

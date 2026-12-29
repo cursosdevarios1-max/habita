@@ -16,7 +16,22 @@ import { gate, GateChip, useGate, ViewGate } from './ViewGate'
 import { baked, LU } from '../lib/gi'
 import { live, type EnvSpec } from '../lib/live'
 import { fmtArea, planBounds, pointInPoly, rad, snapItemToWalls, snapTo, wallAngle, wallLen } from '../lib/geo'
-import { BOX, cladMat, CYL, curtainFor, fillGeometry, flatGeometry, grow, floorMat, glassMat, rectGeometry, stdMat, surfMat, surfMatUv, texMat } from '../lib/kit3d'
+import {
+  BOX,
+  cladMat,
+  CYL,
+  curtainFor,
+  fillGeometry,
+  flatGeometry,
+  grow,
+  floorMat,
+  glassMat,
+  rectGeometry,
+  stdMat,
+  surfMat,
+  surfMatUv,
+  texMat,
+} from '../lib/kit3d'
 import { modelFor, type ModelSpec } from '../lib/models'
 import { getModel, onPh, setReal, usePhVersion, useSky, type HdriId, type Model, type Sky as RealSky } from '../lib/ph'
 import { artTexture, detailTexture, solarTexture, type DetailKind } from '../lib/textures'
@@ -28,9 +43,45 @@ import { Landscape, Shrub, Tree, siteFrame, siteLayout, Y_GROUND, Y_TIER } from 
 import type { Item, Opening, Plan, Room, Vec2, ViewMode, Wall } from '../types'
 
 const TIME = {
-  day: { sun: '#fff0dc', sunI: 2.9, el: 44, skyC: '#dfe8ff', groundC: '#cdbfa8', hemi: 0.2, lamps: 0.0, env: 0.38, bloom: 0.25, sky: ['#4f93e6', '#a9cdf3', '#e6eef5', '#cfd6cc'], fog: '#dfe8f0' },
-  sunset: { sun: '#ffe4cc', sunI: 1.7, el: 21, skyC: '#8f9bc6', groundC: '#27242b', hemi: 0.1, lamps: 1.0, env: 0.42, bloom: 0.7, sky: ['#27305a', '#8d6182', '#f6b274', '#7b6260'], fog: '#e2a57c' },
-  night: { sun: '#a9bcff', sunI: 0.5, el: 42, skyC: '#2c3757', groundC: '#0f1018', hemi: 0.08, lamps: 1.15, env: 0.22, bloom: 0.85, sky: ['#04060e', '#0f1630', '#26305a', '#141829'], fog: '#1c2444' },
+  day: {
+    sun: '#fff0dc',
+    sunI: 2.9,
+    el: 44,
+    skyC: '#dfe8ff',
+    groundC: '#cdbfa8',
+    hemi: 0.2,
+    lamps: 0.0,
+    env: 0.38,
+    bloom: 0.25,
+    sky: ['#4f93e6', '#a9cdf3', '#e6eef5', '#cfd6cc'],
+    fog: '#dfe8f0',
+  },
+  sunset: {
+    sun: '#ffe4cc',
+    sunI: 1.7,
+    el: 21,
+    skyC: '#8f9bc6',
+    groundC: '#27242b',
+    hemi: 0.1,
+    lamps: 1.0,
+    env: 0.42,
+    bloom: 0.7,
+    sky: ['#27305a', '#8d6182', '#f6b274', '#7b6260'],
+    fog: '#e2a57c',
+  },
+  night: {
+    sun: '#a9bcff',
+    sunI: 0.5,
+    el: 42,
+    skyC: '#2c3757',
+    groundC: '#0f1018',
+    hemi: 0.08,
+    lamps: 1.15,
+    env: 0.22,
+    bloom: 0.85,
+    sky: ['#04060e', '#0f1630', '#26305a', '#141829'],
+    fog: '#1c2444',
+  },
 } as const
 
 /**
@@ -76,11 +127,20 @@ function domeColors(g: THREE.BufferGeometry, R: number, cols: readonly string[],
 function envSpec(time: keyof typeof TIME, sky: boolean, dark: boolean, rotDeg: number): EnvSpec {
   const t = TIME[time]
   if (sky) {
-    const az = rad(rotDeg), el = rad(t.el)
+    const az = rad(rotDeg),
+      el = rad(t.el)
     return {
       cols: t.sky,
       k: time === 'day' ? 1.5 : 1,
-      panels: [{ color: t.sun, power: time === 'day' ? 42 : time === 'sunset' ? 30 : 5, pos: [50 * Math.cos(el) * Math.cos(az), 50 * Math.sin(el), 50 * Math.cos(el) * Math.sin(az)], w: 9, h: 9 }],
+      panels: [
+        {
+          color: t.sun,
+          power: time === 'day' ? 42 : time === 'sunset' ? 30 : 5,
+          pos: [50 * Math.cos(el) * Math.cos(az), 50 * Math.sin(el), 50 * Math.cos(el) * Math.sin(az)],
+          w: 9,
+          h: 9,
+        },
+      ],
     }
   }
   const p = time === 'day' ? 1.5 : time === 'sunset' ? 1 : 0.6
@@ -102,7 +162,10 @@ function envScene(spec: EnvSpec): THREE.Scene {
   domeColors(g, R, spec.cols, spec.k)
   s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })))
   for (const p of spec.panels) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(p.w, p.h), new THREE.MeshBasicMaterial({ color: new THREE.Color(p.color).multiplyScalar(p.power), side: THREE.DoubleSide }))
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(p.w, p.h),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(p.color).multiplyScalar(p.power), side: THREE.DoubleSide }),
+    )
     m.position.set(...p.pos)
     m.lookAt(0, 0, 0)
     s.add(m)
@@ -142,7 +205,10 @@ function skyEnvScene(sky: RealSky, rotDeg: number, ground: number, tint = '#ffff
   s.add(m)
   // la mitad de abajo de estos cielos es un reflejo del cielo: se tapa con el color del terreno,
   // para que el rebote desde abajo sea de pasto y no de cielo
-  const g = new THREE.Mesh(new THREE.CircleGeometry(59, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color('#6f7d52').multiplyScalar(ground), toneMapped: false }))
+  const g = new THREE.Mesh(
+    new THREE.CircleGeometry(59, 48),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color('#6f7d52').multiplyScalar(ground), toneMapped: false }),
+  )
   g.rotation.x = -Math.PI / 2
   g.position.y = -1.2
   s.add(g)
@@ -162,8 +228,18 @@ function Env() {
   useEffect(() => {
     const pmrem = new THREE.PMREMGenerator(gl)
     const spec = envSpec(time, sky, theme === 'dark', rotation)
-    const env = real ? skyEnvScene(real, rotation, HDRI[time].ground, time === 'sunset' && view === 'exterior' ? '#fff0d6' : undefined) : envScene(spec)
-    live.env = { real, spec, turn: real ? skyTurn(real.sunU, rotation) : 0, intensity: scene.environmentIntensity, bgGain: HDRI[time].bg, sky, dark: theme === 'dark' }
+    const env = real
+      ? skyEnvScene(real, rotation, HDRI[time].ground, time === 'sunset' && view === 'exterior' ? '#fff0d6' : undefined)
+      : envScene(spec)
+    live.env = {
+      real,
+      spec,
+      turn: real ? skyTurn(real.sunU, rotation) : 0,
+      intensity: scene.environmentIntensity,
+      bgGain: HDRI[time].bg,
+      sky,
+      dark: theme === 'dark',
+    }
     const tex = pmrem.fromScene(env, real ? 0.01 : 0.02).texture
     touchShadows()
     scene.environment = tex
@@ -182,7 +258,12 @@ function Env() {
   }, [gl, scene, time, sky, theme, rotation, real])
   useEffect(() => {
     // el estudio claro lleva más relleno: las caras en sombra no deben verse grises
-    scene.environmentIntensity = (sky && view === 'exterior' ? OUTDOOR[time].env : TIME[time].env) * (0.55 + intensity * 0.6) * (view === 'walk' ? 0.5 : 1) * (!sky && theme !== 'dark' ? 1.6 : 1) * (real ? HDRI[time].env : 1)
+    scene.environmentIntensity =
+      (sky && view === 'exterior' ? OUTDOOR[time].env : TIME[time].env) *
+      (0.55 + intensity * 0.6) *
+      (view === 'walk' ? 0.5 : 1) *
+      (!sky && theme !== 'dark' ? 1.6 : 1) *
+      (real ? HDRI[time].env : 1)
     if (live.env) live.env.intensity = scene.environmentIntensity
   }, [scene, time, intensity, view, sky, theme, real])
   return null
@@ -248,9 +329,16 @@ function portalsOf(plan: Plan, outSide: Map<string, -1 | 0 | 1>): Portal[] {
     const w = plan.walls.find((q) => q.id === o.wall)
     const s = w && outSide.get(w.id)
     if (!w || !s) continue
-    const L = wallLen(w), ux = (w.b.x - w.a.x) / L, uz = (w.b.y - w.a.y) / L
-    const d = (w.t / 2) * s, h = Math.min(o.h, w.h - o.sill)
-    out.push({ c: [w.a.x + ux * o.pos - uz * d, o.sill + h / 2, w.a.y + uz * o.pos + ux * d], u: [(ux * o.w) / 2, 0, (uz * o.w) / 2], v: [0, h / 2, 0] })
+    const L = wallLen(w),
+      ux = (w.b.x - w.a.x) / L,
+      uz = (w.b.y - w.a.y) / L
+    const d = (w.t / 2) * s,
+      h = Math.min(o.h, w.h - o.sill)
+    out.push({
+      c: [w.a.x + ux * o.pos - uz * d, o.sill + h / 2, w.a.y + uz * o.pos + ux * d],
+      u: [(ux * o.w) / 2, 0, (uz * o.w) / 2],
+      v: [0, h / 2, 0],
+    })
   }
   return out
 }
@@ -260,43 +348,75 @@ function portalsOf(plan: Plan, outSide: Map<string, -1 | 0 | 1>): Portal[] {
  * queda guardada en texturas. También toma la captura del cuarto para los reflejos y abre o cierra la cámara
  * según la luz que haya, como lo hace el ojo.
  */
-function BakedLight({ plan, rooms, H, outSide, sunDir, bloom }: { plan: Plan; rooms: Room[]; H: number; outSide: Map<string, -1 | 0 | 1>; sunDir: number[]; bloom: React.RefObject<any> }) {
+function BakedLight({
+  plan,
+  rooms,
+  H,
+  outSide,
+  sunDir,
+  bloom,
+}: {
+  plan: Plan
+  rooms: Room[]
+  H: number
+  outSide: Map<string, -1 | 0 | 1>
+  sunDir: number[]
+  bloom: React.RefObject<any>
+}) {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   const cfg = useStore((s) => s.scene)
   const input = useRef<() => Parameters<RoomLight['bake']>[0] | null>(() => null)
   input.current = () => {
     if (!live.env) return null
-    const t = INSIDE[cfg.time], b = planBounds(plan), k = cfg.lights ? t.lamp : 0
+    const t = INSIDE[cfg.time],
+      b = planBounds(plan),
+      k = cfg.lights ? t.lamp : 0
     const k2 = 0.5 + cfg.intensity * 0.5
     return {
-      scene, env: live.env, rooms, H,
+      scene,
+      env: live.env,
+      rooms,
+      H,
       bounds: { x0: b.x0, x1: b.x1, z0: b.y0, z1: b.y1 },
       sun: { dir: sunDir, e: lin(t.sun, t.sunE * cfg.intensity) },
       skyE: t.sky * k2,
-      spots: k > 0 ? rooms.flatMap((r) => spotGrid(r.poly)).map(([x, z]) => ({ p: [x, H - 0.03, z], c: lin('#ffe9d2', 1.35 * k), k: 5 })) : [],
+      spots:
+        k > 0 ? rooms.flatMap((r) => spotGrid(r.poly)).map(([x, z]) => ({ p: [x, H - 0.03, z], c: lin('#ffe9d2', 1.35 * k), k: 5 })) : [],
       lamps: k > 0 ? warmSpots(plan.items).map((p) => ({ p: p.toArray(), c: lin('#ffcf9e', 0.4 * k), r: 0.09 })) : [],
       portals: portalsOf(plan, outSide),
       solids: plan.walls.map((w) => {
         const l = wallLen(w) || 1
         return {
-          x: w.a.x, z: w.a.y, ux: (w.b.x - w.a.x) / l, uz: (w.b.y - w.a.y) / l, l, t: w.t, h: w.h,
-          ops: plan.openings.filter((o) => o.wall === w.id).map((o) => ({ a: o.pos - o.w / 2, b: o.pos + o.w / 2, y0: o.sill - 0.01, y1: o.sill + o.h + 0.01 })),
+          x: w.a.x,
+          z: w.a.y,
+          ux: (w.b.x - w.a.x) / l,
+          uz: (w.b.y - w.a.y) / l,
+          l,
+          t: w.t,
+          h: w.h,
+          ops: plan.openings
+            .filter((o) => o.wall === w.id)
+            .map((o) => ({ a: o.pos - o.w / 2, b: o.pos + o.w / 2, y0: o.sill - 0.01, y1: o.sill + o.h + 0.01 })),
         }
       }),
     }
   }
   const st = useRef({ round: 0, shot: '', exp: 0, goal: 0, tick: 0, rooms: new Map<string, { rt: THREE.WebGLRenderTarget; e: number }>() })
-  const light = useMemo(() => new RoomLight((round) => {
-    const s = st.current
-    s.round = round
-    s.rooms.forEach((r) => r.rt.dispose())
-    s.rooms.clear()
-    s.shot = ''
-    s.tick = 0
-    if (bounce.cur) (bounce.cur as { done?: boolean }).done = true
-    wake(500)
-  }), [])
+  const light = useMemo(
+    () =>
+      new RoomLight((round) => {
+        const s = st.current
+        s.round = round
+        s.rooms.forEach((r) => r.rt.dispose())
+        s.rooms.clear()
+        s.shot = ''
+        s.tick = 0
+        if (bounce.cur) (bounce.cur as { done?: boolean }).done = true
+        wake(500)
+      }),
+    [],
+  )
   const rig = useMemo(() => {
     const rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: false })
     return { rt, cam: new THREE.CubeCamera(0.05, 400, rt), pmrem: new THREE.PMREMGenerator(gl) }
@@ -348,11 +468,18 @@ function BakedLight({ plan, rooms, H, outSide, sunDir, bloom }: { plan: Plan; ro
       skyDim.apply?.()
       rig.cam.position.set(r.cx, 1.35, r.cy)
       rig.cam.update(gl, scene)
-      hit = { rt: rig.pmrem.fromCubemap(rig.rt.texture), e: Math.max(0.01, light.level(r.cx, r.cy, 1.5, (x, z) => pointInPoly({ x, y: z }, r.poly))) }
+      hit = {
+        rt: rig.pmrem.fromCubemap(rig.rt.texture),
+        e: Math.max(
+          0.01,
+          light.level(r.cx, r.cy, 1.5, (x, z) => pointInPoly({ x, y: z }, r.poly)),
+        ),
+      }
       LU.hOut.value = out
       s.rooms.set(r.id, hit)
     }
-    const xs = r.poly.map((p) => p.x), zs = r.poly.map((p) => p.y)
+    const xs = r.poly.map((p) => p.x),
+      zs = r.poly.map((p) => p.y)
     LU.hRoom.value = hit.rt.texture
     LU.hRoomE.value = hit.e
     LU.hRoom0.value.set(Math.min(...xs) + 0.07, 0, Math.min(...zs) + 0.07)
@@ -371,7 +498,8 @@ function BakedLight({ plan, rooms, H, outSide, sunDir, bloom }: { plan: Plan; ro
         if (room) {
           // mitad lo que hay alrededor y mitad el cuarto entero: así no brinca al acercarse a una ventana
           const inRoom = (x: number, z: number) => pointInPoly({ x, y: z }, room.poly)
-          const near = light.level(at.x, at.y, 1.2, inRoom), all = light.level(room.cx, room.cy, 3, inRoom)
+          const near = light.level(at.x, at.y, 1.2, inRoom),
+            all = light.level(room.cx, room.cy, 3, inRoom)
           const e = Math.sqrt(Math.max(0.004, near || all) * Math.max(0.004, all || near))
           if (e > 0) s.goal = Math.min(26, t.key * 2.2 * Math.pow(e, -0.86))
           if (s.shot !== room.id) {
@@ -426,7 +554,9 @@ function Sky({ cx, cz }: { cx: number; cz: number }) {
     apply()
     if (!inside) return
     skyDim.apply = apply
-    return () => { skyDim.apply = null }
+    return () => {
+      skyDim.apply = null
+    }
   }, [base, inside, !!real])
   return (
     <>
@@ -439,7 +569,10 @@ function Sky({ cx, cz }: { cx: number; cz: number }) {
       </mesh>
       {/* desde afuera la cámara está lejos: la bruma empieza detrás de la casa para no lavarla.
           Con cielo real toma el color de su horizonte, así el pasto se pierde en él sin franja. */}
-      <fog attach="fog" args={[far ? OUTDOOR[time].fog : real ? fogColor(real.horizon, HDRI[time].bg) : TIME[time].fog, far ? 50 : 45, far ? 300 : 210]} />
+      <fog
+        attach="fog"
+        args={[far ? OUTDOOR[time].fog : real ? fogColor(real.horizon, HDRI[time].bg) : TIME[time].fog, far ? 50 : 45, far ? 300 : 210]}
+      />
     </>
   )
 }
@@ -511,10 +644,24 @@ function Lights({ plan, rooms, H }: { plan: Plan; rooms: Room[]; H: number }) {
       {/* sin intensidad: solo cambia la firma de luces, para que three elija los programas que leen la luz horneada */}
       {inside && <lightProbe intensity={0} />}
       {/* con la luz horneada las lámparas no se dibujan cada cuadro; quedan anotadas para el render final */}
-      {inside && lampK > 0 && lit.map((r) => (
-        <object3D key={r.id} position={[r.cx, H - 0.45, r.cy]} userData={{ lamp: { color: '#ffdfbd', intensity: (8 + Math.min(r.area, 30) * 1.1) * lampK * gain, distance: Math.sqrt(r.area) * 2.6 + 3, decay: 1.5 } }} />
-      ))}
-      {!inside && lampK > 0 &&
+      {inside &&
+        lampK > 0 &&
+        lit.map((r) => (
+          <object3D
+            key={r.id}
+            position={[r.cx, H - 0.45, r.cy]}
+            userData={{
+              lamp: {
+                color: '#ffdfbd',
+                intensity: (8 + Math.min(r.area, 30) * 1.1) * lampK * gain,
+                distance: Math.sqrt(r.area) * 2.6 + 3,
+                decay: 1.5,
+              },
+            }}
+          />
+        ))}
+      {!inside &&
+        lampK > 0 &&
         lit.map((r, i) => (
           <pointLight
             key={r.id + (i < shadowed ? 's' : '') + (view === 'walk' && i < 3 ? 'h' : '')}
@@ -578,23 +725,34 @@ const WetWalls = memo(function WetWalls({ plan, rooms }: { plan: Plan; rooms: Ro
   const mat = cladMat('wall_tile', 0.2)
   const geo = useMemo(() => {
     const wet = rooms.filter(isWet)
-    const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = []
+    const pos: number[] = [],
+      nor: number[] = [],
+      uv: number[] = [],
+      idx: number[] = []
     if (wet.length)
       for (const w of plan.walls) {
         const L = wallLen(w)
         if (L < 0.1) continue
-        const ux = (w.b.x - w.a.x) / L, uz = (w.b.y - w.a.y) / L
+        const ux = (w.b.x - w.a.x) / L,
+          uz = (w.b.y - w.a.y) / L
         const ops = plan.openings.filter((o) => o.wall === w.id)
         for (const s of [1, -1]) {
-          const nx = -uz * s, nz = ux * s
+          const nx = -uz * s,
+            nz = ux * s
           const at = (t: number) => {
             const p = { x: w.a.x + ux * t + nx * (w.t / 2 + 0.1), y: w.a.y + uz * t + nz * (w.t / 2 + 0.1) }
             return wet.some((r) => pointInPoly(p, r.poly))
           }
           const quad = (t0: number, t1: number, y0: number, y1: number) => {
             if (t1 - t0 < 0.01 || y1 - y0 < 0.01) return
-            const i = pos.length / 3, d = w.t / 2 + 0.005
-            for (const [t, y] of [[t0, y0], [t1, y0], [t1, y1], [t0, y1]]) {
+            const i = pos.length / 3,
+              d = w.t / 2 + 0.005
+            for (const [t, y] of [
+              [t0, y0],
+              [t1, y0],
+              [t1, y1],
+              [t0, y1],
+            ]) {
               pos.push(w.a.x + ux * t + nx * d, y, w.a.y + uz * t + nz * d)
               nor.push(nx, 0, nz)
               uv.push(t, y)
@@ -603,13 +761,15 @@ const WetWalls = memo(function WetWalls({ plan, rooms }: { plan: Plan; rooms: Ro
           }
           let from = -1
           for (let k = 0, n = Math.round(L / 0.02); k <= n + 1; k++) {
-            const t = (k / n) * L, on = k <= n && at(Math.min(L - 0.001, Math.max(0.001, t)))
+            const t = (k / n) * L,
+              on = k <= n && at(Math.min(L - 0.001, Math.max(0.001, t)))
             if (on && from < 0) from = t
             if (on || from < 0) continue
             const to = Math.min(L, t)
             let cur = from
             for (const o of [...ops].sort((a, b) => a.pos - b.pos)) {
-              const a = Math.max(from, o.pos - o.w / 2), b = Math.min(to, o.pos + o.w / 2)
+              const a = Math.max(from, o.pos - o.w / 2),
+                b = Math.min(to, o.pos + o.w / 2)
               if (b <= a) continue
               quad(cur, a, 0, w.h)
               quad(a, b, 0, o.sill)
@@ -638,31 +798,60 @@ const WetWalls = memo(function WetWalls({ plan, rooms }: { plan: Plan; rooms: Ro
  * la persona está en ese cuarto y de frente; de lejos queda el reflejo aproximado del mueble.
  */
 function Mirrors({ items, rooms }: { items: Item[]; rooms: Room[] }) {
-  const all = useMemo(() => items.filter((i) => groupOf(i.kind) === 'basin').map((it) => {
-    const a = rad(it.rot), z = -it.d / 2 + 0.037
-    // el mueble gira −rot alrededor de y: su frente (+z) queda en (−sen, cos)
-    const p = new THREE.Vector3(it.x - Math.sin(a) * z, 1.525, it.y + Math.cos(a) * z)
-    return { it, p, n: new THREE.Vector3(-Math.sin(a), 0, Math.cos(a)), room: rooms.find((r) => pointInPoly({ x: it.x, y: it.y }, r.poly)) }
-  }), [items, rooms])
+  const all = useMemo(
+    () =>
+      items
+        .filter((i) => groupOf(i.kind) === 'basin')
+        .map((it) => {
+          const a = rad(it.rot),
+            z = -it.d / 2 + 0.037
+          // el mueble gira −rot alrededor de y: su frente (+z) queda en (−sen, cos)
+          const p = new THREE.Vector3(it.x - Math.sin(a) * z, 1.525, it.y + Math.cos(a) * z)
+          return {
+            it,
+            p,
+            n: new THREE.Vector3(-Math.sin(a), 0, Math.cos(a)),
+            room: rooms.find((r) => pointInPoly({ x: it.x, y: it.y }, r.poly)),
+          }
+        }),
+    [items, rooms],
+  )
   const [on, setOn] = useState<string | null>(null)
   const tick = useRef(0)
   useFrame(({ camera }) => {
     if (tick.current++ % 6) return
     const c = camera.position
-    const hit = all.find((m) => m.room && pointInPoly({ x: c.x, y: c.z }, m.room.poly) && m.n.x * (c.x - m.p.x) + m.n.z * (c.z - m.p.z) > 0.02)
+    const hit = all.find(
+      (m) => m.room && pointInPoly({ x: c.x, y: c.z }, m.room.poly) && m.n.x * (c.x - m.p.x) + m.n.z * (c.z - m.p.z) > 0.02,
+    )
     const id = hit?.it.id ?? null
-    if (id !== on) { setOn(id); wake(400) }
+    if (id !== on) {
+      setOn(id)
+      wake(400)
+    }
   })
   const m = all.find((x) => x.it.id === on)
   const refl = useMemo(() => {
     if (!m) return null
-    const r = new Reflector(new THREE.PlaneGeometry(m.it.w * 0.92 - 0.004, 0.896), { textureWidth: 900, textureHeight: Math.round(900 / Math.max(0.5, m.it.w)), clipBias: 0.002, color: 0xf0f4f4, multisample: 4 })
+    const r = new Reflector(new THREE.PlaneGeometry(m.it.w * 0.92 - 0.004, 0.896), {
+      textureWidth: 900,
+      textureHeight: Math.round(900 / Math.max(0.5, m.it.w)),
+      clipBias: 0.002,
+      color: 0xf0f4f4,
+      multisample: 4,
+    })
     r.position.copy(m.p)
     r.rotation.y = -rad(m.it.rot)
     r.userData.noBake = true
     return r
   }, [m])
-  useEffect(() => () => { refl?.geometry.dispose(); refl?.dispose() }, [refl])
+  useEffect(
+    () => () => {
+      refl?.geometry.dispose()
+      refl?.dispose()
+    },
+    [refl],
+  )
   return refl && <primitive object={refl} />
 }
 
@@ -698,7 +887,31 @@ function useGroupGeometries(groups: MeshGroup[]) {
  * Toda la obra del plano —muros con sus vanos, zoclos, marcos, puertas, celosía y marquesinas— en unas
  * cuantas mallas que arma el motor en Rust, una por material. Antes eran cientos de mallas sueltas.
  */
-function Shell({ walls, openings, mode, color, center, palette, doorsOpen, outSide, glow, clad, canopy = true }: { canopy?: boolean; walls: Wall[]; openings: Opening[]; mode: 'auto' | 'full' | 'low'; color: string; center: Vec2; palette: Palette; doorsOpen: boolean; outSide: Map<string, -1 | 0 | 1>; glow: number; clad?: Record<string, 'stone' | 'board'> }) {
+function Shell({
+  walls,
+  openings,
+  mode,
+  color,
+  center,
+  palette,
+  doorsOpen,
+  outSide,
+  glow,
+  clad,
+  canopy = true,
+}: {
+  canopy?: boolean
+  walls: Wall[]
+  openings: Opening[]
+  mode: 'auto' | 'full' | 'low'
+  color: string
+  center: Vec2
+  palette: Palette
+  doorsOpen: boolean
+  outSide: Map<string, -1 | 0 | 1>
+  glow: number
+  clad?: Record<string, 'stone' | 'board'>
+}) {
   const theme = useStore((st) => st.theme)
   // en «auto» los muros que quedan entre la cámara y el interior bajan hasta dejarlo ver
   const sides = useMemo(
@@ -706,7 +919,8 @@ function Shell({ walls, openings, mode, color, center, palette, doorsOpen, outSi
       walls.map((w) => {
         const ang = wallAngle(w)
         const mid = { x: (w.a.x + w.b.x) / 2, y: (w.a.y + w.b.y) / 2 }
-        let nx = -Math.sin(ang), ny = Math.cos(ang)
+        let nx = -Math.sin(ang),
+          ny = Math.cos(ang)
         const off = nx * (mid.x - center.x) + ny * (mid.y - center.y)
         if (off < 0) {
           nx = -nx
@@ -730,12 +944,15 @@ function Shell({ walls, openings, mode, color, center, palette, doorsOpen, outSi
     if (!cut || cut.goal.length !== sides.length) return
     let turned = 0
     for (let i = 0; i < sides.length; i++) {
-      const s = sides[i], full = Math.fround(walls[i].h + 0.05)
+      const s = sides[i],
+        full = Math.fround(walls[i].h + 0.05)
       let goal = Math.min(Math.fround(1.05), full)
       if (mode === 'auto') {
-        const dx = camera.position.x - s.mid.x, dz = camera.position.z - s.mid.y
+        const dx = camera.position.x - s.mid.x,
+          dz = camera.position.z - s.mid.y
         const l = Math.hypot(dx, dz) || 1
-        const face = (s.nx * dx + s.ny * dz) / l, steep = camera.position.y / l
+        const face = (s.nx * dx + s.ny * dz) / l,
+          steep = camera.position.y / l
         // dos umbrales: el que baja un muro es más estricto que el que lo sube, para que no parpadee en el límite
         const low = cut.goal[i] < full
         goal = !s.core && (low ? face > 0.04 && steep < 3.6 : face > 0.2 && steep < 3) ? LOW : full
@@ -756,7 +973,18 @@ function Shell({ walls, openings, mode, color, center, palette, doorsOpen, outSi
     else if (turned) wake(600)
   })
   const built = useMemo(
-    () => shellMesh({ walls, openings, heights: {}, out: Object.fromEntries(outSide), doors_open: doorsOpen, caps: cutting, clad, stucco: detailTexture('stucco').size, wood: detailTexture('wood').size }),
+    () =>
+      shellMesh({
+        walls,
+        openings,
+        heights: {},
+        out: Object.fromEntries(outSide),
+        doors_open: doorsOpen,
+        caps: cutting,
+        clad,
+        stucco: detailTexture('stucco').size,
+        wood: detailTexture('wood').size,
+      }),
     [walls, openings, cutting, outSide, doorsOpen, clad],
   )
   useEffect(() => touchShadows(), [built])
@@ -764,12 +992,15 @@ function Shell({ walls, openings, mode, color, center, palette, doorsOpen, outSi
   useMemo(() => geos.forEach((g) => tagWalls(g.geo, g.owners, g.key === SHELL.cap)), [geos])
   const loaded = usePhVersion()
   const cuts = useMemo(() => (cut ? { shadow: cutShadow(cut), mats: new Map<THREE.Material, THREE.Material>() } : null), [cut, loaded])
-  useEffect(() => () => {
-    if (!cuts) return
-    cuts.shadow.depth.dispose()
-    cuts.shadow.distance.dispose()
-    cuts.mats.forEach((m) => m.dispose())
-  }, [cuts])
+  useEffect(
+    () => () => {
+      if (!cuts) return
+      cuts.shadow.depth.dispose()
+      cuts.shadow.distance.dispose()
+      cuts.mats.forEach((m) => m.dispose())
+    },
+    [cuts],
+  )
   const cutOf = (m: THREE.Material, key: number) => {
     if (!cut || !cuts) return m
     let c = cuts.mats.get(m)
@@ -778,17 +1009,28 @@ function Shell({ walls, openings, mode, color, center, palette, doorsOpen, outSi
   }
   const look = (key: number): { mat: THREE.Material; cast: boolean; receive: boolean } => {
     switch (key) {
-      case SHELL.wall: return { mat: surfMatUv(color, 0.9, 'stucco', 0, 0.22), cast: true, receive: true }
-      case SHELL.cap: return { mat: stdMat(theme === 'dark' ? '#2a2b2f' : '#8a90a6', 0.9), cast: false, receive: false }
-      case SHELL.skirt: return { mat: stdMat('#f6f3ee', 0.55), cast: false, receive: true }
-      case SHELL.frame: return { mat: stdMat('#2c2e33', 0.38, 0.65), cast: true, receive: false }
-      case SHELL.door: return { mat: surfMatUv(palette.woodDark, 0.5, 'wood'), cast: true, receive: true }
-      case SHELL.slat: return { mat: surfMatUv('#a06a40', 0.48, 'wood'), cast: true, receive: true }
-      case SHELL.canopy: return { mat: surfMatUv('#dedbd4', 0.8, 'stucco'), cast: true, receive: true }
-      case SHELL.glass: return { mat: glassMat(), cast: false, receive: false }
-      case SHELL.stone: return { mat: cladMat('stone', 0.86), cast: true, receive: true }
-      case SHELL.board: return { mat: cladMat('board', 0.55), cast: true, receive: true }
-      default: return { mat: stdMat('#8f949c', 0.5, 0.4), cast: true, receive: false }
+      case SHELL.wall:
+        return { mat: surfMatUv(color, 0.9, 'stucco', 0, 0.22), cast: true, receive: true }
+      case SHELL.cap:
+        return { mat: stdMat(theme === 'dark' ? '#2a2b2f' : '#8a90a6', 0.9), cast: false, receive: false }
+      case SHELL.skirt:
+        return { mat: stdMat('#f6f3ee', 0.55), cast: false, receive: true }
+      case SHELL.frame:
+        return { mat: stdMat('#2c2e33', 0.38, 0.65), cast: true, receive: false }
+      case SHELL.door:
+        return { mat: surfMatUv(palette.woodDark, 0.5, 'wood'), cast: true, receive: true }
+      case SHELL.slat:
+        return { mat: surfMatUv('#a06a40', 0.48, 'wood'), cast: true, receive: true }
+      case SHELL.canopy:
+        return { mat: surfMatUv('#dedbd4', 0.8, 'stucco'), cast: true, receive: true }
+      case SHELL.glass:
+        return { mat: glassMat(), cast: false, receive: false }
+      case SHELL.stone:
+        return { mat: cladMat('stone', 0.86), cast: true, receive: true }
+      case SHELL.board:
+        return { mat: cladMat('board', 0.55), cast: true, receive: true }
+      default:
+        return { mat: stdMat('#8f949c', 0.5, 0.4), cast: true, receive: false }
     }
   }
   const downlight = stdMat('#fff6e0', 0.5, 0, undefined, '#ffd9a0', 0.25 + glow * 4)
@@ -806,7 +1048,13 @@ function Shell({ walls, openings, mode, color, center, palette, doorsOpen, outSi
             customDistanceMaterial={cuts && cast && mode === 'low' ? cuts.shadow.distance : undefined}
             castShadow={cast}
             receiveShadow={l.receive}
-            userData={cut ? { cut: cut.cur, cap: g.key === SHELL.cap } : g.key === SHELL.wall || g.key === SHELL.skirt || g.key === SHELL.door ? LIT : NO_DATA}
+            userData={
+              cut
+                ? { cut: cut.cur, cap: g.key === SHELL.cap }
+                : g.key === SHELL.wall || g.key === SHELL.skirt || g.key === SHELL.door
+                  ? LIT
+                  : NO_DATA
+            }
           />
         )
       })}
@@ -818,7 +1066,14 @@ function Shell({ walls, openings, mode, color, center, palette, doorsOpen, outSi
       ))}
       {/* cortinas recogidas a los lados de los ventanales */}
       {built.curtains.map((c, i) => (
-        <mesh key={i} geometry={curtainFor(c.w, c.h, 0.05)} material={curtainMat(glow)} position={[c.x, c.y, c.z]} rotation={[0, c.rot, 0]} receiveShadow />
+        <mesh
+          key={i}
+          geometry={curtainFor(c.w, c.h, 0.05)}
+          material={curtainMat(glow)}
+          position={[c.x, c.y, c.z]}
+          rotation={[0, c.rot, 0]}
+          receiveShadow
+        />
       ))}
     </group>
   )
@@ -843,7 +1098,18 @@ function toEngine(list: Part[], main: string, palette: Palette, grp: string, sha
     mats?.push(f.mat)
     // el bit bajo dice si la pieza proyecta sombra (los tapetes y los vidrios, no)
     const cast = shadow && m.opacity === undefined
-    return { s: p.s, size: p.size, pos: p.pos, rot: p.rot, prof: p.prof, k: p.k, mat: id * 2 + (cast ? 1 : 0), soft: SOFT.has(p.m), tile: f.kind ? detailTexture(f.kind).size * f.zoom : 1, grain: f.kind === 'wood' }
+    return {
+      s: p.s,
+      size: p.size,
+      pos: p.pos,
+      rot: p.rot,
+      prof: p.prof,
+      k: p.k,
+      mat: id * 2 + (cast ? 1 : 0),
+      soft: SOFT.has(p.m),
+      tile: f.kind ? detailTexture(f.kind).size * f.zoom : 1,
+      grain: f.kind === 'wood',
+    }
   })
 }
 
@@ -860,7 +1126,13 @@ function furnParts(it: Item, palette: Palette, only?: readonly string[], top = i
     // con modelo escaneado quedan los objetos de encima, puestos a la altura real de su cubierta
     .filter((p) => (only ? p.deco || only.includes(p.m) : !isPlant || !p.m.startsWith('plant')))
     .map((p) => (only ? { ...p, pos: [p.pos[0], p.pos[1] + top - it.h, p.pos[2]] as Part['pos'] } : p))
-  const item: FurnItem = { x: it.x, y: it.y, rot: it.rot, lift: flat ? 0.006 : 0.005, parts: toEngine(list, main, palette, grp, !flat, mats) }
+  const item: FurnItem = {
+    x: it.x,
+    y: it.y,
+    rot: it.rot,
+    lift: flat ? 0.006 : 0.005,
+    parts: toEngine(list, main, palette, grp, !flat, mats),
+  }
   partsCache.set(it, { palette, only, top, item, mats })
   return item
 }
@@ -878,7 +1150,15 @@ function beginDrag(it: Item, e: ThreeEvent<PointerEvent>) {
   }
 }
 
-const pk = { inv: new THREE.Matrix4(), ray: new THREE.Ray(), sph: new THREE.Sphere(), a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), hit: new THREE.Vector3() }
+const pk = {
+  inv: new THREE.Matrix4(),
+  ray: new THREE.Ray(),
+  sph: new THREE.Sphere(),
+  a: new THREE.Vector3(),
+  b: new THREE.Vector3(),
+  c: new THREE.Vector3(),
+  hit: new THREE.Vector3(),
+}
 
 /**
  * Rayo contra una malla fusionada: primero descarta por mueble con una esfera y solo entonces prueba
@@ -940,7 +1220,8 @@ function fitModel({ spec, model }: Scan, it: Item): { obj: THREE.Object3D; y0: n
   obj.add(pivot)
   let y0 = 0
   if (spec.fit === 'box') {
-    const sx = it.w / mw, sz = it.d / md
+    const sx = it.w / mw,
+      sz = it.d / md
     const s = Math.sqrt(sx * sz)
     obj.scale.set(sx, Math.min(Math.max(it.h / mh, s * 0.8), s * 1.25), sz)
   } else if (spec.fit === 'plant') {
@@ -958,7 +1239,12 @@ function fitModel({ spec, model }: Scan, it: Item): { obj: THREE.Object3D; y0: n
 const FurnModel = memo(function FurnModel({ it, pick, interactive }: { it: Item; pick: Scan; interactive: boolean }) {
   const fit = useMemo(() => fitModel(pick, it), [pick.model, pick.spec, it.w, it.d, it.h])
   return (
-    <group position={[it.x, 0.005, it.y]} rotation={[0, -rad(it.rot), 0]} onPointerDown={interactive ? (e) => beginDrag(it, e) : undefined} onClick={interactive ? (e) => e.stopPropagation() : undefined}>
+    <group
+      position={[it.x, 0.005, it.y]}
+      rotation={[0, -rad(it.rot), 0]}
+      onPointerDown={interactive ? (e) => beginDrag(it, e) : undefined}
+      onClick={interactive ? (e) => e.stopPropagation() : undefined}
+    >
       <primitive object={fit.obj} />
       {/* caja invisible para el clic: el modelo no se prueba triángulo a triángulo */}
       {interactive && <mesh geometry={BOX} position={[0, fit.y0 + fit.h / 2, 0]} scale={[it.w, fit.h, it.d]} visible={false} />}
@@ -1000,12 +1286,28 @@ const Furniture = memo(function Furniture(p: FurnProps) {
 })
 
 /** varios muebles en una malla por material, armada por el motor; el clic se resuelve por triángulo */
-const FurnitureSet = memo(function FurnitureSet({ items, palette, interactive }: { items: Item[]; palette: Palette; interactive: boolean }) {
+const FurnitureSet = memo(function FurnitureSet({
+  items,
+  palette,
+  interactive,
+}: {
+  items: Item[]
+  palette: Palette
+  interactive: boolean
+}) {
   const real = useStore((s) => s.scene.real !== false)
   const loaded = usePhVersion()
   // los que tienen modelo escaneado salen de la malla fusionada y se dibujan aparte
   const picks = useMemo(() => items.map((it) => pickModel(it, real)), [items, real, loaded])
-  const groups = useMemo(() => furnitureMesh(items.map((it, i) => (picks[i] ? furnParts(it, palette, picks[i]!.spec.keep ?? NO_KEYS, modelTop(picks[i]!, it)) : furnParts(it, palette)))), [items, palette, picks])
+  const groups = useMemo(
+    () =>
+      furnitureMesh(
+        items.map((it, i) =>
+          picks[i] ? furnParts(it, palette, picks[i]!.spec.keep ?? NO_KEYS, modelTop(picks[i]!, it)) : furnParts(it, palette),
+        ),
+      ),
+    [items, palette, picks],
+  )
   const geos = useGroupGeometries(groups)
   const nReal = picks.reduce((n, p) => n + (p ? 1 : 0), 0)
   useEffect(() => touchShadows(), [nReal])
@@ -1040,7 +1342,19 @@ const FurnitureSet = memo(function FurnitureSet({ items, palette, interactive }:
 })
 
 /** lo que sí va por mueble: el follaje de las plantas y los contornos de selección o aviso */
-const FurnMark = memo(function FurnMark({ it, selected, flag, hl, interactive }: { it: Item; selected: boolean; flag: '' | 'bad' | 'warn'; hl: boolean; interactive: boolean }) {
+const FurnMark = memo(function FurnMark({
+  it,
+  selected,
+  flag,
+  hl,
+  interactive,
+}: {
+  it: Item
+  selected: boolean
+  flag: '' | 'bad' | 'warn'
+  hl: boolean
+  interactive: boolean
+}) {
   const real = useStore((s) => s.scene.real !== false)
   usePhVersion()
   // la planta escaneada trae su follaje; la generada lo lleva aparte
@@ -1048,11 +1362,20 @@ const FurnMark = memo(function FurnMark({ it, selected, flag, hl, interactive }:
   const flat = it.h < 0.05
   const hgt = Math.max(it.h, groupOf(it.kind) === 'tv' ? it.h + 0.95 : it.h, 0.05)
   return (
-    <group position={[it.x, flat ? 0.006 : 0.005, it.y]} rotation={[0, -rad(it.rot), 0]} onPointerDown={interactive ? (e) => beginDrag(it, e) : undefined} onClick={interactive ? (e) => e.stopPropagation() : undefined}>
+    <group
+      position={[it.x, flat ? 0.006 : 0.005, it.y]}
+      rotation={[0, -rad(it.rot), 0]}
+      onPointerDown={interactive ? (e) => beginDrag(it, e) : undefined}
+      onClick={interactive ? (e) => e.stopPropagation() : undefined}
+    >
       {isPlant && <Shrub x={0} y={0.52} z={0} s={Math.max(it.w, it.d) * 0.95} variant={it.id.charCodeAt(it.id.length - 1) % 3} />}
       {(selected || hl || flag) && (
         <lineSegments position={[0, hgt / 2, 0]} scale={[it.w + 0.06, hgt + 0.04, it.d + 0.06]} geometry={EDGES}>
-          <lineBasicMaterial color={flag === 'bad' ? '#ff5a4f' : hl ? '#ffb020' : selected ? '#6f8cff' : '#ffb020'} transparent opacity={selected || hl || flag === 'bad' ? 1 : 0.55} />
+          <lineBasicMaterial
+            color={flag === 'bad' ? '#ff5a4f' : hl ? '#ffb020' : selected ? '#6f8cff' : '#ffb020'}
+            transparent
+            opacity={selected || hl || flag === 'bad' ? 1 : 0.55}
+          />
         </lineSegments>
       )}
       {flag === 'bad' && (
@@ -1067,19 +1390,32 @@ const FurnMark = memo(function FurnMark({ it, selected, flag, hl, interactive }:
 const FABRIC_GROUPS = new Set(['bed', 'sofa', 'armchair', 'chair', 'ochair'])
 const PLAIN_GROUPS = new Set(['mat', 'bench', 'cardio', 'car'])
 /** tela con tejido, madera con veta; lo demás (metal, piedra pulida, laca) queda liso */
-function furnMat(key: string, m: ReturnType<typeof materialOf>, group: string, emissive: boolean): { mat: THREE.Material; kind: DetailKind | null; zoom: number } {
+function furnMat(
+  key: string,
+  m: ReturnType<typeof materialOf>,
+  group: string,
+  emissive: boolean,
+): { mat: THREE.Material; kind: DetailKind | null; zoom: number } {
   if (key === 'glass') return { mat: glassMat(), kind: null, zoom: 1 }
   if (key === 'splash') return { mat: cladMat('wall_tile', 0.16), kind: null, zoom: 1 }
-  if (m.opacity !== undefined || (emissive && m.emissive)) return { mat: stdMat(m.color, m.rough, m.metal, m.opacity, emissive ? m.emissive : undefined), kind: null, zoom: 1 }
+  if (m.opacity !== undefined || (emissive && m.emissive))
+    return { mat: stdMat(m.color, m.rough, m.metal, m.opacity, emissive ? m.emissive : undefined), kind: null, zoom: 1 }
   let kind: DetailKind | null = null
   if (key === 'wood' || key === 'woodDark') kind = 'wood'
   else if (key === 'fabric' || key === 'rug' || key === 'rugLight' || key === 'linen') kind = 'fabric'
   else if ((key === 'white' || key === 'accent') && FABRIC_GROUPS.has(group) && group !== 'ochair') kind = 'fabric'
   else if (key === 'main' || key === 'mainLight') kind = FABRIC_GROUPS.has(group) ? 'fabric' : PLAIN_GROUPS.has(group) ? null : 'wood'
   // cada tela con su hilo: el tapete y la manta son gruesos, el tapiz del sofá medio y la sábana fina
-  const zoom = kind === 'wood' ? 0.7 : key.startsWith('rug') ? 3.4 : key === 'accent' ? 2.8 : key === 'main' || key === 'mainLight' ? 2 : 1.4
+  const zoom =
+    kind === 'wood' ? 0.7 : key.startsWith('rug') ? 3.4 : key === 'accent' ? 2.8 : key === 'main' || key === 'mainLight' ? 2 : 1.4
   const bump = kind !== 'fabric' ? 1 : key.startsWith('rug') ? 2.6 : key === 'accent' ? 2.2 : key === 'white' ? 0.7 : 1.5
-  return { mat: kind ? surfMatUv(m.color, kind === 'wood' ? Math.min(m.rough, 0.52) : m.rough, kind, m.metal, bump) : stdMat(m.color, m.rough, m.metal), kind, zoom }
+  return {
+    mat: kind
+      ? surfMatUv(m.color, kind === 'wood' ? Math.min(m.rough, 0.52) : m.rough, kind, m.metal, bump)
+      : stdMat(m.color, m.rough, m.metal),
+    kind,
+    zoom,
+  }
 }
 
 const curtains = new Map<number, THREE.MeshStandardMaterial>()
@@ -1088,7 +1424,13 @@ function curtainMat(glow: number): THREE.MeshStandardMaterial {
   const k = Math.round(glow * 10)
   let m = curtains.get(k)
   if (!m) {
-    m = new THREE.MeshStandardMaterial({ color: '#ece6da', roughness: 0.96, side: THREE.DoubleSide, emissive: new THREE.Color('#ffcf9a'), emissiveIntensity: 0.22 * glow })
+    m = new THREE.MeshStandardMaterial({
+      color: '#ece6da',
+      roughness: 0.96,
+      side: THREE.DoubleSide,
+      emissive: new THREE.Color('#ffcf9a'),
+      emissiveIntensity: 0.22 * glow,
+    })
     curtains.set(k, m)
   }
   return m
@@ -1098,7 +1440,10 @@ const EDGES = new THREE.EdgesGeometry(BOX)
 /** materiales blandos: llevan las aristas más redondeadas */
 const SOFT = new Set(['ceramic', 'main', 'mainLight', 'fabric', 'linen', 'accent', 'white', 'rug', 'rugLight'])
 const FLOOR_PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
-const dragState: { cur: { id: string; ox: number; oy: number } | null; controls: React.RefObject<any> | null } = { cur: null, controls: null }
+const dragState: { cur: { id: string; ox: number; oy: number } | null; controls: React.RefObject<any> | null } = {
+  cur: null,
+  controls: null,
+}
 
 let floorAt: ((clientX: number, clientY: number) => { x: number; y: number } | null) | null = null
 
@@ -1179,9 +1524,22 @@ function Solar({ x, y, z }: { x: number; y: number; z: number }) {
 const ROOF_Y = 0.3
 const FASCIA = '#eceae5'
 
-function Roof({ plan, rooms, H, terrace = false, solar = false }: { plan: Pick<Plan, 'walls'>; rooms: Pick<Room, 'id' | 'poly'>[]; H: number; terrace?: boolean; solar?: boolean }) {
+function Roof({
+  plan,
+  rooms,
+  H,
+  terrace = false,
+  solar = false,
+}: {
+  plan: Pick<Plan, 'walls'>
+  rooms: Pick<Room, 'id' | 'poly'>[]
+  H: number
+  terrace?: boolean
+  solar?: boolean
+}) {
   const bb = useMemo(() => {
-    const xs = plan.walls.flatMap((w) => [w.a.x, w.b.x]), zs = plan.walls.flatMap((w) => [w.a.y, w.b.y])
+    const xs = plan.walls.flatMap((w) => [w.a.x, w.b.x]),
+      zs = plan.walls.flatMap((w) => [w.a.y, w.b.y])
     return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }
   }, [plan.walls])
   const solarAt = { x: (bb.x0 + bb.x1) / 2, z: bb.z0 + (bb.z1 - bb.z0) * 0.42 }
@@ -1200,8 +1558,10 @@ function Roof({ plan, rooms, H, terrace = false, solar = false }: { plan: Pick<P
         const L = wallLen(w)
         if (L < 0.02) return null
         // solo los muros del perímetro llevan volado y pretil
-        const mx = (w.a.x + w.b.x) / 2, my = (w.a.y + w.b.y) / 2
-        const nx = -(w.b.y - w.a.y) / L, ny = (w.b.x - w.a.x) / L
+        const mx = (w.a.x + w.b.x) / 2,
+          my = (w.a.y + w.b.y) / 2
+        const nx = -(w.b.y - w.a.y) / L,
+          ny = (w.b.x - w.a.x) / L
         const d = w.t / 2 + 0.25
         const inA = rooms.some((r) => pointInPoly({ x: mx + nx * d, y: my + ny * d }, r.poly))
         const inB = rooms.some((r) => pointInPoly({ x: mx - nx * d, y: my - ny * d }, r.poly))
@@ -1212,10 +1572,24 @@ function Roof({ plan, rooms, H, terrace = false, solar = false }: { plan: Pick<P
               <>
                 {/* entrecalle oscura: la losa parece flotar sobre los muros */}
                 <mesh geometry={BOX} material={gap} position={[L / 2, H + 0.035, 0]} scale={[L + w.t + 0.03, 0.07, w.t + 0.03]} />
-                <mesh geometry={BOX} material={parapet} position={[L / 2, H + 0.23, 0]} scale={[L + w.t + 0.44, 0.32, w.t + 0.44]} castShadow receiveShadow />
+                <mesh
+                  geometry={BOX}
+                  material={parapet}
+                  position={[L / 2, H + 0.23, 0]}
+                  scale={[L + w.t + 0.44, 0.32, w.t + 0.44]}
+                  castShadow
+                  receiveShadow
+                />
               </>
             ) : (
-              <mesh geometry={BOX} material={inner} position={[L / 2, H + 0.145, 0]} scale={[L + w.t, 0.29, w.t + 0.02]} castShadow receiveShadow />
+              <mesh
+                geometry={BOX}
+                material={inner}
+                position={[L / 2, H + 0.145, 0]}
+                scale={[L + w.t, 0.29, w.t + 0.02]}
+                castShadow
+                receiveShadow
+              />
             )}
           </group>
         )
@@ -1226,15 +1600,22 @@ function Roof({ plan, rooms, H, terrace = false, solar = false }: { plan: Pick<P
 
 /** focos empotrados: retícula pareja, separada de los muros */
 function spotGrid(poly: Vec2[]): [number, number][] {
-  const xs = poly.map((p) => p.x), ys = poly.map((p) => p.y)
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
+  const xs = poly.map((p) => p.x),
+    ys = poly.map((p) => p.y)
+  const x0 = Math.min(...xs),
+    x1 = Math.max(...xs),
+    y0 = Math.min(...ys),
+    y1 = Math.max(...ys)
   const n = (l: number) => Math.max(1, Math.min(4, Math.round(l / 1.9)))
-  const nx = n(x1 - x0), ny = n(y1 - y0)
+  const nx = n(x1 - x0),
+    ny = n(y1 - y0)
   const out: [number, number][] = []
-  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
-    const x = x0 + ((x1 - x0) * (i + 0.5)) / nx, y = y0 + ((y1 - y0) * (j + 0.5)) / ny
-    if (pointInPoly({ x, y }, poly)) out.push([x, y])
-  }
+  for (let i = 0; i < nx; i++)
+    for (let j = 0; j < ny; j++) {
+      const x = x0 + ((x1 - x0) * (i + 0.5)) / nx,
+        y = y0 + ((y1 - y0) * (j + 0.5)) / ny
+      if (pointInPoly({ x, y }, poly)) out.push([x, y])
+    }
   return out
 }
 
@@ -1242,30 +1623,48 @@ function spotGrid(poly: Vec2[]): [number, number][] {
 const SHADOW_ONLY = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
 const SHADE = { noBake: true, shadowOnly: true }
 
-const Ceilings = memo(function Ceilings({ rooms, H, glow, sunEl }: { /** altura del sol en el recorrido; afuera no hace falta */ sunEl?: number; rooms: Pick<Room, 'id' | 'poly' | 'cx' | 'cy'>[]; H: number; glow: number }) {
+const Ceilings = memo(function Ceilings({
+  rooms,
+  H,
+  glow,
+  sunEl,
+}: {
+  /** altura del sol en el recorrido; afuera no hace falta */ sunEl?: number
+  rooms: Pick<Room, 'id' | 'poly' | 'cx' | 'cy'>[]
+  H: number
+  glow: number
+}) {
   const mat = surfMat('#fbfaf7', 0.95, 'stucco', 0, 0.4)
   const lamp = stdMat('#fff6e0', 0.5, 0, undefined, '#ffd9a0', 0.25 + glow * 6)
   const trim = stdMat('#f4f2ee', 0.6)
   const lights = useStore((s) => s.scene.lights)
   const spots = useMemo(() => rooms.flatMap((r) => spotGrid(r.poly)), [rooms])
   const geos = useMemo(() => rooms.map((r) => flatGeometry(grow(r.poly, 0.03), H - 0.002, false)), [rooms, H])
-  const shades = useMemo(() => (sunEl ? rooms.map((r) => flatGeometry(grow(r.poly, 0.25 / Math.tan(rad(sunEl))), H + 0.25, false)) : []), [rooms, H, sunEl])
+  const shades = useMemo(
+    () => (sunEl ? rooms.map((r) => flatGeometry(grow(r.poly, 0.25 / Math.tan(rad(sunEl))), H + 0.25, false)) : []),
+    [rooms, H, sunEl],
+  )
   useEffect(() => () => geos.forEach((g) => g.dispose()), [geos])
   useEffect(() => () => shades.forEach((g) => g.dispose()), [shades])
   return (
     <group>
       {/* da sombra: three dibuja en el mapa de sombras las caras que miran al lado contrario del sol. La azotea es una
           lámina que solo mira hacia arriba y no contaba, así que el sol entraba a los cuartos a través del techo */}
-      {rooms.map((r, i) => <mesh key={r.id} geometry={geos[i]} material={mat} userData={LIT} castShadow />)}
+      {rooms.map((r, i) => (
+        <mesh key={r.id} geometry={geos[i]} material={mat} userData={LIT} castShadow />
+      ))}
       {/* al ras del techo, el margen del mapa de sombras dejaba una raya de sol en lo alto del muro. Otra lámina, más
           arriba y con el alero justo para esta altura del sol, la tapa sin robarle nada a las ventanas */}
-      {shades.map((g, i) => <mesh key={'s' + i} geometry={g} material={SHADOW_ONLY} userData={SHADE} castShadow />)}
-      {lights && spots.map(([x, z], i) => (
-        <group key={i} position={[x, H, z]}>
-          <mesh geometry={CYL} material={trim} position={[0, -0.006, 0]} scale={[0.062, 0.012, 0.062]} />
-          <mesh geometry={CYL} material={lamp} position={[0, -0.0085, 0]} scale={[0.046, 0.012, 0.046]} />
-        </group>
+      {shades.map((g, i) => (
+        <mesh key={'s' + i} geometry={g} material={SHADOW_ONLY} userData={SHADE} castShadow />
       ))}
+      {lights &&
+        spots.map(([x, z], i) => (
+          <group key={i} position={[x, H, z]}>
+            <mesh geometry={CYL} material={trim} position={[0, -0.006, 0]} scale={[0.062, 0.012, 0.062]} />
+            <mesh geometry={CYL} material={lamp} position={[0, -0.0085, 0]} scale={[0.046, 0.012, 0.046]} />
+          </group>
+        ))}
     </group>
   )
 })
@@ -1273,16 +1672,25 @@ const Ceilings = memo(function Ceilings({ rooms, H, glow, sunEl }: { /** altura 
 /** cada luz le cuesta a todos los píxeles: solo alumbran de verdad las lámparas más cercanas a la persona */
 const WARM = [0, 1, 2]
 
-const warmSpots = (items: Item[]) => items.filter((i) => ['lamp', 'night'].includes(groupOf(i.kind))).map((i) => new THREE.Vector3(i.x, groupOf(i.kind) === 'lamp' ? i.h - 0.1 : i.h + 0.3, i.y))
+const warmSpots = (items: Item[]) =>
+  items
+    .filter((i) => ['lamp', 'night'].includes(groupOf(i.kind)))
+    .map((i) => new THREE.Vector3(i.x, groupOf(i.kind) === 'lamp' ? i.h - 0.1 : i.h + 0.3, i.y))
 
 /** luz cálida y baja de lámparas de pie y de buró; pasa de una a otra con un fundido, sin que se note */
 function WarmLamps({ items, glow }: { items: Item[]; glow: number }) {
   const spots = useMemo(() => warmSpots(items), [items])
   const refs = useRef<(THREE.PointLight | null)[]>([])
   const at = useRef<number[]>([])
-  useEffect(() => { at.current = [] }, [spots])
+  useEffect(() => {
+    at.current = []
+  }, [spots])
   useFrame(({ camera }, dt) => {
-    const near = spots.map((p, i) => ({ i, d: p.distanceToSquared(camera.position) })).sort((a, b) => a.d - b.d).slice(0, WARM.length).map((q) => q.i)
+    const near = spots
+      .map((p, i) => ({ i, d: p.distanceToSquared(camera.position) }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, WARM.length)
+      .map((q) => q.i)
     const k = 1 - Math.exp(-Math.min(dt, 0.05) * 6)
     WARM.forEach((n) => {
       const l = refs.current[n]
@@ -1303,7 +1711,22 @@ function WarmLamps({ items, glow }: { items: Item[]; glow: number }) {
     })
   })
   if (glow <= 0 || !spots.length) return null
-  return <>{WARM.map((n) => <pointLight key={n} ref={(l) => { refs.current[n] = l }} color="#ffb872" intensity={0} distance={4.2} decay={1.7} />)}</>
+  return (
+    <>
+      {WARM.map((n) => (
+        <pointLight
+          key={n}
+          ref={(l) => {
+            refs.current[n] = l
+          }}
+          color="#ffb872"
+          intensity={0}
+          distance={4.2}
+          decay={1.7}
+        />
+      ))}
+    </>
+  )
 }
 
 /** pegado al muro: si entrara al cálculo de luz, el muro guardaría su sombra y asomaría como un halo */
@@ -1312,44 +1735,80 @@ const FLUSH = { noBake: true }
 /** lo fijo que cuelga de los muros por dentro: alacenas, salpicadero, campana y apagadores */
 const Fittings = memo(function Fittings({ plan, palette, kitchen }: { plan: Plan; palette: Palette; kitchen: boolean }) {
   const [solid, thin] = useMemo(() => {
-    const out: FurnItem[] = [], flat: FurnItem[] = []
-    if (kitchen) for (const it of plan.items) {
-      const g = groupOf(it.kind)
-      if (g !== 'counter' && g !== 'stove' && g !== 'sink') continue
-      const a = rad(it.rot)
-      const bx = Math.sin(a), by = -Math.cos(a)
-      const back = { x: it.x + (bx * it.d) / 2, y: it.y + (by * it.d) / 2 }
-      for (const wall of plan.walls) {
-        const L = wallLen(wall)
-        const ux = (wall.b.x - wall.a.x) / L, uy = (wall.b.y - wall.a.y) / L
-        if (Math.abs(ux * bx + uy * by) > 0.05) continue
-        const t = (back.x - wall.a.x) * ux + (back.y - wall.a.y) * uy
-        const gap = Math.abs((back.x - wall.a.x) * -uy + (back.y - wall.a.y) * ux) - wall.t / 2
-        if (gap < -0.05 || gap > 0.2 || t < 0 || t > L) continue
-        const over = plan.openings.filter((o) => o.wall === wall.id && Math.abs(o.pos - t) < o.w / 2 + it.w / 2 - 0.02)
-        const list = kitchenWall(g, it.w, it.d, it.h, Math.max(0, gap), wall.h, over.length ? Math.min(...over.map((o) => o.sill)) : null)
-        for (const [to, some] of [[flat, list.filter((p) => g === 'stove' || p.m === 'splash')], [out, list.filter((p) => g !== 'stove' && p.m !== 'splash')]] as const)
-          if (some.length) to.push({ x: it.x, y: it.y, rot: it.rot, lift: 0, parts: toEngine(some, palette.cabinet, palette, 'counter', true) })
-        break
+    const out: FurnItem[] = [],
+      flat: FurnItem[] = []
+    if (kitchen)
+      for (const it of plan.items) {
+        const g = groupOf(it.kind)
+        if (g !== 'counter' && g !== 'stove' && g !== 'sink') continue
+        const a = rad(it.rot)
+        const bx = Math.sin(a),
+          by = -Math.cos(a)
+        const back = { x: it.x + (bx * it.d) / 2, y: it.y + (by * it.d) / 2 }
+        for (const wall of plan.walls) {
+          const L = wallLen(wall)
+          const ux = (wall.b.x - wall.a.x) / L,
+            uy = (wall.b.y - wall.a.y) / L
+          if (Math.abs(ux * bx + uy * by) > 0.05) continue
+          const t = (back.x - wall.a.x) * ux + (back.y - wall.a.y) * uy
+          const gap = Math.abs((back.x - wall.a.x) * -uy + (back.y - wall.a.y) * ux) - wall.t / 2
+          if (gap < -0.05 || gap > 0.2 || t < 0 || t > L) continue
+          const over = plan.openings.filter((o) => o.wall === wall.id && Math.abs(o.pos - t) < o.w / 2 + it.w / 2 - 0.02)
+          const list = kitchenWall(g, it.w, it.d, it.h, Math.max(0, gap), wall.h, over.length ? Math.min(...over.map((o) => o.sill)) : null)
+          for (const [to, some] of [
+            [flat, list.filter((p) => g === 'stove' || p.m === 'splash')],
+            [out, list.filter((p) => g !== 'stove' && p.m !== 'splash')],
+          ] as const)
+            if (some.length)
+              to.push({ x: it.x, y: it.y, rot: it.rot, lift: 0, parts: toEngine(some, palette.cabinet, palette, 'counter', true) })
+          break
+        }
       }
-    }
     for (const o of plan.openings) {
       if (o.kind !== 'door') continue
       const wall = plan.walls.find((w) => w.id === o.wall)
       if (!wall) continue
-      const L = wallLen(wall), ux = (wall.b.x - wall.a.x) / L, uy = (wall.b.y - wall.a.y) / L
+      const L = wallLen(wall),
+        ux = (wall.b.x - wall.a.x) / L,
+        uy = (wall.b.y - wall.a.y) / L
       // del lado de la manija; si ahí topa con otro muro o vano, del otro
-      const t = [o.pos + o.w / 2 + 0.17, o.pos - o.w / 2 - 0.17].find((q) => q > 0.14 && q < L - 0.14 && !plan.openings.some((p) => p.id !== o.id && p.wall === o.wall && Math.abs(p.pos - q) < p.w / 2 + 0.1) && !plan.walls.some((w) => w !== wall && [w.a, w.b].some((e) => Math.abs((e.x - wall.a.x) * -uy + (e.y - wall.a.y) * ux) < 0.12 && Math.abs((e.x - wall.a.x) * ux + (e.y - wall.a.y) * uy - q) < w.t / 2 + 0.08)))
+      const t = [o.pos + o.w / 2 + 0.17, o.pos - o.w / 2 - 0.17].find(
+        (q) =>
+          q > 0.14 &&
+          q < L - 0.14 &&
+          !plan.openings.some((p) => p.id !== o.id && p.wall === o.wall && Math.abs(p.pos - q) < p.w / 2 + 0.1) &&
+          !plan.walls.some(
+            (w) =>
+              w !== wall &&
+              [w.a, w.b].some(
+                (e) =>
+                  Math.abs((e.x - wall.a.x) * -uy + (e.y - wall.a.y) * ux) < 0.12 &&
+                  Math.abs((e.x - wall.a.x) * ux + (e.y - wall.a.y) * uy - q) < w.t / 2 + 0.08,
+              ),
+          ),
+      )
       if (t === undefined) continue
-      for (const s of [1, -1]) flat.push({ x: wall.a.x + ux * t - uy * s * (wall.t / 2), y: wall.a.y + uy * t + ux * s * (wall.t / 2), rot: (Math.atan2(uy, ux) * 180) / Math.PI + (s > 0 ? 0 : 180), lift: 0, parts: toEngine(switchPlate(), '#ffffff', palette, 'outlet', false) })
+      for (const s of [1, -1])
+        flat.push({
+          x: wall.a.x + ux * t - uy * s * (wall.t / 2),
+          y: wall.a.y + uy * t + ux * s * (wall.t / 2),
+          rot: (Math.atan2(uy, ux) * 180) / Math.PI + (s > 0 ? 0 : 180),
+          lift: 0,
+          parts: toEngine(switchPlate(), '#ffffff', palette, 'outlet', false),
+        })
     }
     return [furnitureMesh(out), furnitureMesh(flat)]
   }, [plan.items, plan.walls, plan.openings, palette, kitchen])
-  const a = useGroupGeometries(solid), b = useGroupGeometries(thin)
+  const a = useGroupGeometries(solid),
+    b = useGroupGeometries(thin)
   return (
     <>
-      {a.map((g) => <mesh key={g.key} geometry={g.geo} material={matById[g.key >> 1]} castShadow={(g.key & 1) === 1} receiveShadow />)}
-      {b.map((g) => <mesh key={g.key} geometry={g.geo} material={matById[g.key >> 1]} receiveShadow userData={FLUSH} />)}
+      {a.map((g) => (
+        <mesh key={g.key} geometry={g.geo} material={matById[g.key >> 1]} castShadow={(g.key & 1) === 1} receiveShadow />
+      ))}
+      {b.map((g) => (
+        <mesh key={g.key} geometry={g.geo} material={matById[g.key >> 1]} receiveShadow userData={FLUSH} />
+      ))}
     </>
   )
 })
@@ -1363,36 +1822,57 @@ function WallArt({ plan, palette, H }: { plan: Plan; palette: Palette; H: number
       if (g !== 'sofa' && g !== 'bed' && g !== 'desk' && g !== 'dresser') continue
       const a = rad(it.rot)
       // dirección hacia la espalda del mueble
-      const bx = Math.sin(a), by = -Math.cos(a)
+      const bx = Math.sin(a),
+        by = -Math.cos(a)
       const back = { x: it.x + (bx * it.d) / 2, y: it.y + (by * it.d) / 2 }
       const n = g === 'sofa' ? 3 : g === 'bed' ? 2 : 1
-      const w = g === 'sofa' ? 0.5 : 0.48, gap = 0.16, span = n * w + (n - 1) * gap
+      const w = g === 'sofa' ? 0.5 : 0.48,
+        gap = 0.16,
+        span = n * w + (n - 1) * gap
       let best: { w: Wall; t: number; d: number; s: number } | null = null
       for (const wall of plan.walls) {
         const L = wallLen(wall)
         if (L < span + 0.3) continue
-        const ux = (wall.b.x - wall.a.x) / L, uy = (wall.b.y - wall.a.y) / L
+        const ux = (wall.b.x - wall.a.x) / L,
+          uy = (wall.b.y - wall.a.y) / L
         if (Math.abs(ux * bx + uy * by) > 0.2) continue
         const t = (back.x - wall.a.x) * ux + (back.y - wall.a.y) * uy
         const s = (it.x - wall.a.x) * -uy + (it.y - wall.a.y) * ux
         const d = Math.abs((back.x - wall.a.x) * -uy + (back.y - wall.a.y) * ux)
         if (d > 0.45 || t < span / 2 + 0.1 || t > L - span / 2 - 0.1) continue
         if (plan.openings.some((o) => o.wall === wall.id && Math.abs(o.pos - t) < o.w / 2 + span / 2 + 0.08)) continue
-        if (plan.walls.some((q) => q !== wall && [q.a, q.b].some((p) => {
-          const pt = (p.x - wall.a.x) * ux + (p.y - wall.a.y) * uy, pd = Math.abs((p.x - wall.a.x) * -uy + (p.y - wall.a.y) * ux)
-          return pd < 0.12 && Math.abs(pt - t) < span / 2 + 0.1
-        }))) continue
+        if (
+          plan.walls.some(
+            (q) =>
+              q !== wall &&
+              [q.a, q.b].some((p) => {
+                const pt = (p.x - wall.a.x) * ux + (p.y - wall.a.y) * uy,
+                  pd = Math.abs((p.x - wall.a.x) * -uy + (p.y - wall.a.y) * ux)
+                return pd < 0.12 && Math.abs(pt - t) < span / 2 + 0.1
+              }),
+          )
+        )
+          continue
         if (!best || d < best.d) best = { w: wall, t, d, s: Math.sign(s) || 1 }
       }
       if (!best) continue
-      const W = best.w, L = wallLen(W)
-      const ux = (W.b.x - W.a.x) / L, uy = (W.b.y - W.a.y) / L
+      const W = best.w,
+        L = wallLen(W)
+      const ux = (W.b.x - W.a.x) / L,
+        uy = (W.b.y - W.a.y) / L
       const off = best.s * (W.t / 2 + 0.018)
       let seed = 0
       for (const ch of it.id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0
       for (let i = 0; i < n; i++) {
         const t = best.t + (i - (n - 1) / 2) * (w + gap)
-        out.push({ x: W.a.x + ux * t - uy * off, z: W.a.y + uy * t + ux * off, rot: Math.atan2(-uy * best.s, ux * best.s), w, h: w * 1.35, seed: (seed % 97) + i })
+        out.push({
+          x: W.a.x + ux * t - uy * off,
+          z: W.a.y + uy * t + ux * off,
+          rot: Math.atan2(-uy * best.s, ux * best.s),
+          w,
+          h: w * 1.35,
+          seed: (seed % 97) + i,
+        })
       }
     }
     return out
@@ -1410,7 +1890,9 @@ function WallArt({ plan, palette, H }: { plan: Plan; palette: Palette; H: number
           <group key={i} position={[a.x, Math.min(1.62, H - 0.6), a.z]} rotation={[0, a.rot, 0]} userData={FLUSH}>
             <mesh geometry={BOX} material={frame} scale={[a.w, a.h, 0.03]} castShadow />
             <mesh geometry={BOX} material={mount} position={[0, 0, 0.012]} scale={[a.w - 0.035, a.h - 0.035, 0.012]} />
-            <mesh position={[0, 0, 0.0195]} material={m}><planeGeometry args={[a.w - 0.15, a.h - 0.17]} /></mesh>
+            <mesh position={[0, 0, 0.0195]} material={m}>
+              <planeGeometry args={[a.w - 0.15, a.h - 0.17]} />
+            </mesh>
           </group>
         )
       })}
@@ -1425,10 +1907,11 @@ export function upperFootprint(plan: Plan, rooms: Room[]): { x0: number; x1: num
   if (b.w < 5.5 || b.h < 4.5) return null
   const cover = (x0: number, x1: number) => {
     let hit = 0
-    for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) {
-      const q = { x: x0 + ((x1 - x0) * (i + 0.5)) / 7, y: b.y0 + (b.h * (j + 0.5)) / 7 }
-      if (rooms.some((r) => pointInPoly(q, r.poly))) hit++
-    }
+    for (let i = 0; i < 7; i++)
+      for (let j = 0; j < 7; j++) {
+        const q = { x: x0 + ((x1 - x0) * (i + 0.5)) / 7, y: b.y0 + (b.h * (j + 0.5)) / 7 }
+        if (rooms.some((r) => pointInPoly(q, r.poly))) hit++
+      }
     return hit / 49
   }
   const site = siteLayout(plan, false)
@@ -1453,14 +1936,16 @@ const UPPER_CLAD = { uo: 'board' } as const
 /** barandal de vidrio con pasamanos delgado, a lo largo de x */
 function Railing({ x0, x1, z, y, cut }: { x0: number; x1: number; z: number; y: number; cut?: [number, number] }) {
   // «cut» quita el tramo que ya ocupa el volumen de arriba
-  let a = x0, b = x1
+  let a = x0,
+    b = x1
   if (cut) {
     if (cut[1] > b) b = Math.min(b, cut[0])
     else a = Math.max(a, cut[1])
   }
   if (b - a < 0.4) return null
   const metal = stdMat('#2c2e33', 0.38, 0.65)
-  const n = Math.max(1, Math.round((b - a) / 1.3)), w = (b - a) / n
+  const n = Math.max(1, Math.round((b - a) / 1.3)),
+    w = (b - a) / n
   return (
     <group>
       {Array.from({ length: n }, (_, i) => (
@@ -1475,27 +1960,80 @@ function Railing({ x0, x1, z, y, cut }: { x0: number; x1: number; z: number; y: 
 /** sala exterior de la terraza */
 function Lounge({ x0, x1, z0, z1, palette }: { x0: number; x1: number; z0: number; z1: number; palette: Palette }) {
   const items = useMemo(() => {
-    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2
-    const it = (id: string, kind: string, y: number, rot: number, w: number, d: number, h: number): Item => ({ id, kind, name: kind, x: cx, y, rot, w, d, h })
-    return [it('ut1', 'sofa2', z0 + 0.75, 0, Math.min(x1 - x0 - 0.4, 1.7), 0.85, 0.72), it('ut2', 'coffee_table', cz - 0.1, 0, 1, 0.55, 0.36), it('ut3', 'armchair', z1 - 0.95, 180, 0.8, 0.8, 0.74)]
+    const cx = (x0 + x1) / 2,
+      cz = (z0 + z1) / 2
+    const it = (id: string, kind: string, y: number, rot: number, w: number, d: number, h: number): Item => ({
+      id,
+      kind,
+      name: kind,
+      x: cx,
+      y,
+      rot,
+      w,
+      d,
+      h,
+    })
+    return [
+      it('ut1', 'sofa2', z0 + 0.75, 0, Math.min(x1 - x0 - 0.4, 1.7), 0.85, 0.72),
+      it('ut2', 'coffee_table', cz - 0.1, 0, 1, 0.55, 0.36),
+      it('ut3', 'armchair', z1 - 0.95, 180, 0.8, 0.8, 0.74),
+    ]
   }, [x0, x1, z0, z1])
   return <Furniture items={items} palette={palette} interactive={false} />
 }
 
 /** Segundo nivel como volumen exterior: losa en volado, ventanales, cortinas y azotea ajardinada. */
-function Upper({ plan, rooms, H, color, floor, palette, glow }: { plan: Plan; rooms: Room[]; H: number; color: string; floor: string; palette: Palette; glow: number }) {
+function Upper({
+  plan,
+  rooms,
+  H,
+  color,
+  floor,
+  palette,
+  glow,
+}: {
+  plan: Plan
+  rooms: Room[]
+  H: number
+  color: string
+  floor: string
+  palette: Palette
+  glow: number
+}) {
   const U = useMemo(() => upperFootprint(plan, rooms), [plan.walls, plan.openings, rooms])
   const b = useMemo(() => planBounds(plan), [plan.walls])
   const floorM = floorMat(floor)
   const model = useMemo(() => {
     if (!U) return null
     const hh = 2.6
-    const W = U.x1 - U.x0, D = U.z1 - U.z0
-    const mk = (id: string, ax: number, ay: number, bx: number, by: number): Wall => ({ id, a: { x: ax, y: ay }, b: { x: bx, y: by }, t: 0.2, h: hh })
+    const W = U.x1 - U.x0,
+      D = U.z1 - U.z0
+    const mk = (id: string, ax: number, ay: number, bx: number, by: number): Wall => ({
+      id,
+      a: { x: ax, y: ay },
+      b: { x: bx, y: by },
+      t: 0.2,
+      h: hh,
+    })
     // «inner» da a la azotea; «outer», al costado libre de la casa
-    const xi = U.right ? U.x0 : U.x1, xo = U.right ? U.x1 : U.x0
-    const walls = [mk('uf', U.x0, U.z1, U.x1, U.z1), mk('ub', U.x1, U.z0, U.x0, U.z0), mk('ui', xi, U.z0, xi, U.z1), mk('uo', xo, U.z1, xo, U.z0)]
-    const win = (id: string, wall: string, pos: number, w: number, h = 2.3, sill = 0): Opening => ({ id, wall, kind: 'window', pos, w: snapTo(w, 0.05), h, sill, flip: false })
+    const xi = U.right ? U.x0 : U.x1,
+      xo = U.right ? U.x1 : U.x0
+    const walls = [
+      mk('uf', U.x0, U.z1, U.x1, U.z1),
+      mk('ub', U.x1, U.z0, U.x0, U.z0),
+      mk('ui', xi, U.z0, xi, U.z1),
+      mk('uo', xo, U.z1, xo, U.z0),
+    ]
+    const win = (id: string, wall: string, pos: number, w: number, h = 2.3, sill = 0): Opening => ({
+      id,
+      wall,
+      kind: 'window',
+      pos,
+      w: snapTo(w, 0.05),
+      h,
+      sill,
+      flip: false,
+    })
     const fw = Math.min(W - 1.5, 4.4)
     const iw = Math.min(2.6, D - 2.4)
     const ops: Opening[] = [
@@ -1505,10 +2043,26 @@ function Upper({ plan, rooms, H, color, floor, palette, glow }: { plan: Plan; ro
       win('u4', 'uo', D * 0.7, 1.1),
       win('u5', 'ub', W / 2, 1.2, 0.6, 1.5),
     ]
-    const cx = (U.x0 + U.x1) / 2, cz = (U.z0 + U.z1) / 2
-    const poly = [{ x: U.x0, y: U.z0 }, { x: U.x1, y: U.z0 }, { x: U.x1, y: U.z1 }, { x: U.x0, y: U.z1 }]
+    const cx = (U.x0 + U.x1) / 2,
+      cz = (U.z0 + U.z1) / 2
+    const poly = [
+      { x: U.x0, y: U.z0 },
+      { x: U.x1, y: U.z0 },
+      { x: U.x1, y: U.z1 },
+      { x: U.x0, y: U.z1 },
+    ]
     const room = { id: 'upper', poly, cx, cy: cz }
-    const it = (id: string, kind: string, x: number, y: number, rot: number, w: number, d: number, h: number): Item => ({ id, kind, name: kind, x, y, rot, w, d, h })
+    const it = (id: string, kind: string, x: number, y: number, rot: number, w: number, d: number, h: number): Item => ({
+      id,
+      kind,
+      name: kind,
+      x,
+      y,
+      rot,
+      w,
+      d,
+      h,
+    })
     const items = [
       it('ub1', 'bed_queen', cx, U.z0 + 1.25, 0, 1.6, 2.05, 0.55),
       it('ub2', 'nightstand', cx - 1.15, U.z0 + 0.4, 0, 0.45, 0.4, 0.5),
@@ -1520,7 +2074,8 @@ function Upper({ plan, rooms, H, color, floor, palette, glow }: { plan: Plan; ro
     const out = new Map<string, -1 | 0 | 1>()
     for (const w of walls) {
       const L = wallLen(w)
-      const nx = -(w.b.y - w.a.y) / L, ny = (w.b.x - w.a.x) / L
+      const nx = -(w.b.y - w.a.y) / L,
+        ny = (w.b.x - w.a.x) / L
       out.set(w.id, nx * ((w.a.x + w.b.x) / 2 - cx) + ny * ((w.a.y + w.b.y) / 2 - cz) > 0 ? 1 : -1)
     }
     return { walls, ops, room, poly, items, out, hh, cx, cz, W, D, xi }
@@ -1541,34 +2096,83 @@ function Upper({ plan, rooms, H, color, floor, palette, glow }: { plan: Plan; ro
   // (en el borde libre de la azotea, donde se ve desde el frente)
   const px0 = U.right ? b.x0 + 0.42 : Math.max(U.x1 + 0.6, b.x1 - 1.6)
   const px1 = U.right ? Math.min(U.x0 - 0.6, b.x0 + 1.6) : b.x1 - 0.42
-  const pz0 = b.y0 + 0.5, pz1 = b.y1 - 0.9
+  const pz0 = b.y0 + 0.5,
+    pz1 = b.y1 - 0.9
   const planter = px1 - px0 > 0.8 && pz1 - pz0 > 1.2
   // terraza de madera con sala exterior en la azotea baja
   const tx0 = U.right ? (planter ? px1 + 0.25 : b.x0 + 0.4) : U.x1 + 0.25
   const tx1 = U.right ? U.x0 - 0.25 : planter ? px0 - 0.25 : b.x1 - 0.4
-  const tz1 = b.y1 - 0.25, tz0 = Math.max(b.y0 + 0.6, tz1 - 4.2)
+  const tz1 = b.y1 - 0.25,
+    tz0 = Math.max(b.y0 + 0.6, tz1 - 4.2)
   const terrace = tx1 - tx0 > 2 && tz1 - tz0 > 2.4 && rooms.some((r) => pointInPoly({ x: (tx0 + tx1) / 2, y: (tz0 + tz1) / 2 }, r.poly))
   const center = { x: model.cx, y: model.cz }
   const area = model.W * model.D
   return (
     <group>
       {/* losa de entrepiso en volado */}
-      <mesh geometry={BOX} material={slab} position={[model.cx, H + SLAB / 2 + 0.035, model.cz + BALCONY / 2]} scale={[model.W + 0.5, SLAB - 0.07, model.D + 0.5 + BALCONY]} castShadow receiveShadow />
+      <mesh
+        geometry={BOX}
+        material={slab}
+        position={[model.cx, H + SLAB / 2 + 0.035, model.cz + BALCONY / 2]}
+        scale={[model.W + 0.5, SLAB - 0.07, model.D + 0.5 + BALCONY]}
+        castShadow
+        receiveShadow
+      />
       <mesh geometry={BOX} material={metal} position={[model.cx, H + 0.035, model.cz]} scale={[model.W + 0.1, 0.07, model.D]} />
       {/* plafón de madera bajo el volado y bajo el techo del balcón */}
-      <mesh geometry={BOX} material={soffit} position={[model.cx, H + 0.058, (b.y1 + U.z1 + BALCONY) / 2 + 0.16]} scale={[model.W + 0.3, 0.03, U.z1 + BALCONY - b.y1 - 0.12]} receiveShadow />
-      <mesh geometry={BOX} material={soffit} position={[model.cx, y0 + model.hh - 0.02, U.z1 + BALCONY / 2 + 0.05]} scale={[model.W + 0.05, 0.04, BALCONY - 0.1]} receiveShadow />
+      <mesh
+        geometry={BOX}
+        material={soffit}
+        position={[model.cx, H + 0.058, (b.y1 + U.z1 + BALCONY) / 2 + 0.16]}
+        scale={[model.W + 0.3, 0.03, U.z1 + BALCONY - b.y1 - 0.12]}
+        receiveShadow
+      />
+      <mesh
+        geometry={BOX}
+        material={soffit}
+        position={[model.cx, y0 + model.hh - 0.02, U.z1 + BALCONY / 2 + 0.05]}
+        scale={[model.W + 0.05, 0.04, BALCONY - 0.1]}
+        receiveShadow
+      />
       <mesh geometry={BOX} material={led} position={[model.cx, y0 + model.hh - 0.045, U.z1 + 0.16]} scale={[model.W - 0.5, 0.014, 0.03]} />
       {/* marco: costados y losa de techo que envuelven el ventanal */}
       {[U.x0 - 0.12, U.x1 + 0.12].map((x) => (
-        <mesh key={x} geometry={BOX} material={slab} position={[x, y0 + model.hh / 2, U.z1 + BALCONY / 2]} scale={[0.26, model.hh + 0.04, BALCONY + 0.5]} castShadow receiveShadow />
+        <mesh
+          key={x}
+          geometry={BOX}
+          material={slab}
+          position={[x, y0 + model.hh / 2, U.z1 + BALCONY / 2]}
+          scale={[0.26, model.hh + 0.04, BALCONY + 0.5]}
+          castShadow
+          receiveShadow
+        />
       ))}
-      <mesh geometry={BOX} material={slab} position={[model.cx, y0 + model.hh + 0.195, U.z1 + BALCONY / 2 + 0.1]} scale={[model.W + 0.5, 0.39, BALCONY + 0.3]} castShadow receiveShadow />
+      <mesh
+        geometry={BOX}
+        material={slab}
+        position={[model.cx, y0 + model.hh + 0.195, U.z1 + BALCONY / 2 + 0.1]}
+        scale={[model.W + 0.5, 0.39, BALCONY + 0.3]}
+        castShadow
+        receiveShadow
+      />
       {/* balcón */}
-      <mesh geometry={BOX} material={deckMat} position={[model.cx, y0 + 0.012, U.z1 + BALCONY / 2 + 0.12]} scale={[model.W, 0.03, BALCONY]} receiveShadow />
+      <mesh
+        geometry={BOX}
+        material={deckMat}
+        position={[model.cx, y0 + 0.012, U.z1 + BALCONY / 2 + 0.12]}
+        scale={[model.W, 0.03, BALCONY]}
+        receiveShadow
+      />
       <Railing x0={U.x0 + 0.02} x1={U.x1 - 0.02} z={U.z1 + BALCONY + 0.16} y={y0} />
       {/* muro de piedra que carga el volado en la esquina libre */}
-      <mesh geometry={BOX} material={cladMat('stone', 0.86, 0)} position={[U.right ? U.x1 - 0.22 : U.x0 + 0.22, (H + 0.04) / 2, U.z1 - 0.1]} scale={[0.36, H + 0.04, 1.5]} castShadow receiveShadow />
+      <mesh
+        geometry={BOX}
+        material={cladMat('stone', 0.86, 0)}
+        position={[U.right ? U.x1 - 0.22 : U.x0 + 0.22, (H + 0.04) / 2, U.z1 - 0.1]}
+        scale={[0.36, H + 0.04, 1.5]}
+        castShadow
+        receiveShadow
+      />
       {[0.25, 0.75].map((f) => (
         <group key={f} position={[U.x0 + model.W * f, H + 0.036, U.z1 - 0.2]}>
           <mesh geometry={CYL} material={lamp} scale={[0.06, 0.012, 0.06]} />
@@ -1577,26 +2181,88 @@ function Upper({ plan, rooms, H, color, floor, palette, glow }: { plan: Plan; ro
       ))}
       <group position={[0, y0, 0]}>
         <mesh geometry={flatGeometry(model.poly, 0.004, true, floorM.size)} material={floorM.mat} receiveShadow />
-        <Shell walls={model.walls} openings={model.ops} mode="full" color={color} center={center} palette={palette} doorsOpen={false} outSide={model.out} glow={glow} clad={UPPER_CLAD} />
+        <Shell
+          walls={model.walls}
+          openings={model.ops}
+          mode="full"
+          color={color}
+          center={center}
+          palette={palette}
+          doorsOpen={false}
+          outSide={model.out}
+          glow={glow}
+          clad={UPPER_CLAD}
+        />
         <Furniture items={model.items} palette={palette} interactive={false} />
         <Ceilings rooms={[model.room]} H={model.hh} glow={glow} />
         <Roof plan={{ walls: model.walls }} rooms={[model.room]} H={model.hh} solar />
-        {glow > 0 && <pointLight position={[model.cx, model.hh - 0.45, model.cz]} color="#ffcf96" intensity={(8 + Math.min(area, 30) * 1.1) * glow} distance={Math.sqrt(area) * 2.6 + 3} decay={1.5} key={quality ? 's' : 'n'} castShadow={quality} shadow-mapSize={[512, 512]} shadow-bias={-0.0025} shadow-normalBias={0.02} shadow-radius={2.5} />}
+        {glow > 0 && (
+          <pointLight
+            position={[model.cx, model.hh - 0.45, model.cz]}
+            color="#ffcf96"
+            intensity={(8 + Math.min(area, 30) * 1.1) * glow}
+            distance={Math.sqrt(area) * 2.6 + 3}
+            decay={1.5}
+            key={quality ? 's' : 'n'}
+            castShadow={quality}
+            shadow-mapSize={[512, 512]}
+            shadow-bias={-0.0025}
+            shadow-normalBias={0.02}
+            shadow-radius={2.5}
+          />
+        )}
       </group>
       {terrace && (
         <group>
-          <mesh geometry={BOX} material={deckMat} position={[(tx0 + tx1) / 2, roofY + 0.03, (tz0 + tz1) / 2]} scale={[tx1 - tx0, 0.05, tz1 - tz0]} receiveShadow castShadow />
-          <Railing x0={b.x0 - 0.12} x1={b.x1 + 0.12} cut={U.right ? [U.x0 - 0.1, 1e9] : [-1e9, U.x1 + 0.1]} z={b.y1 + 0.2} y={roofY + 0.09} />
-          <group position={[0, roofY + 0.055, 0]}><Lounge x0={tx0} x1={tx1} z0={tz0} z1={tz1} palette={palette} /></group>
+          <mesh
+            geometry={BOX}
+            material={deckMat}
+            position={[(tx0 + tx1) / 2, roofY + 0.03, (tz0 + tz1) / 2]}
+            scale={[tx1 - tx0, 0.05, tz1 - tz0]}
+            receiveShadow
+            castShadow
+          />
+          <Railing
+            x0={b.x0 - 0.12}
+            x1={b.x1 + 0.12}
+            cut={U.right ? [U.x0 - 0.1, 1e9] : [-1e9, U.x1 + 0.1]}
+            z={b.y1 + 0.2}
+            y={roofY + 0.09}
+          />
+          <group position={[0, roofY + 0.055, 0]}>
+            <Lounge x0={tx0} x1={tx1} z0={tz0} z1={tz1} palette={palette} />
+          </group>
         </group>
       )}
       {planter && (
         <group>
-          <mesh geometry={BOX} material={rim} position={[(px0 + px1) / 2, roofY + 0.2, (pz0 + pz1) / 2]} scale={[px1 - px0, 0.4, pz1 - pz0]} castShadow receiveShadow />
-          <mesh geometry={BOX} material={soil} position={[(px0 + px1) / 2, roofY + 0.402, (pz0 + pz1) / 2]} scale={[px1 - px0 - 0.16, 0.01, pz1 - pz0 - 0.16]} />
+          <mesh
+            geometry={BOX}
+            material={rim}
+            position={[(px0 + px1) / 2, roofY + 0.2, (pz0 + pz1) / 2]}
+            scale={[px1 - px0, 0.4, pz1 - pz0]}
+            castShadow
+            receiveShadow
+          />
+          <mesh
+            geometry={BOX}
+            material={soil}
+            position={[(px0 + px1) / 2, roofY + 0.402, (pz0 + pz1) / 2]}
+            scale={[px1 - px0 - 0.16, 0.01, pz1 - pz0 - 0.16]}
+          />
           {Array.from({ length: Math.max(3, Math.round((pz1 - pz0) * 1.6)) }, (_, i) => {
             const f = (i + 0.5) / Math.max(3, Math.round((pz1 - pz0) * 1.6))
-            return <Shrub key={i} x={(px0 + px1) / 2 + ((i % 2) - 0.5) * 0.3} y={roofY + 0.36} z={pz0 + (pz1 - pz0) * f} s={0.34 + (i % 3) * 0.07} variant={i % 3} rot={i * 1.7} />
+            return (
+              <Shrub
+                key={i}
+                x={(px0 + px1) / 2 + ((i % 2) - 0.5) * 0.3}
+                y={roofY + 0.36}
+                z={pz0 + (pz1 - pz0) * f}
+                s={0.34 + (i % 3) * 0.07}
+                variant={i % 3}
+                rot={i * 1.7}
+              />
+            )
           })}
           <Tree x={(px0 + px1) / 2} y={roofY + 0.36} z={pz0 + (pz1 - pz0) * 0.3} s={0.5} variant={1} />
           {pz1 - pz0 > 3.5 && <Tree x={(px0 + px1) / 2} y={roofY + 0.36} z={pz0 + (pz1 - pz0) * 0.78} s={0.42} variant={2} rot={2} />}
@@ -1658,7 +2324,14 @@ function Ground({ plan, view, theme, glow }: { plan: Plan; view: Exclude<ViewMod
     <group>
       {view === '3d' ? (
         <>
-          <mesh geometry={BOX} material={stdMat(theme === 'dark' ? '#8f8b84' : '#d9d5cd', 0.8)} position={[b.cx, -0.092, b.cy]} scale={[b.w + m * 2, 0.176, b.h + m * 2]} receiveShadow castShadow />
+          <mesh
+            geometry={BOX}
+            material={stdMat(theme === 'dark' ? '#8f8b84' : '#d9d5cd', 0.8)}
+            position={[b.cx, -0.092, b.cy]}
+            scale={[b.w + m * 2, 0.176, b.h + m * 2]}
+            receiveShadow
+            castShadow
+          />
           <mesh geometry={rectGeometry(b.x0 - m, b.y0 - m, b.x1 + m, b.y1 + m, -0.003, paver.size)} material={paver.mat} receiveShadow />
         </>
       ) : (
@@ -1668,7 +2341,13 @@ function Ground({ plan, view, theme, glow }: { plan: Plan; view: Exclude<ViewMod
       {!sky && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[foot.cx + 0.5, shadowY, foot.cz - 0.5]} renderOrder={-4}>
           <planeGeometry args={[foot.w * 2, foot.d * 2]} />
-          <meshBasicMaterial map={contactTexture()} transparent opacity={theme === 'dark' ? 0.8 : 0.3} depthWrite={false} toneMapped={false} />
+          <meshBasicMaterial
+            map={contactTexture()}
+            transparent
+            opacity={theme === 'dark' ? 0.8 : 0.3}
+            depthWrite={false}
+            toneMapped={false}
+          />
         </mesh>
       )}
       {/* halo tenue en el piso del estudio: asienta la maqueta sobre el fondo oscuro */}
@@ -1715,7 +2394,8 @@ function Projector() {
         if (old) old.shown = false
         continue
       }
-      const x = ((v.x + 1) / 2) * size.width, y = ((1 - v.y) / 2) * size.height
+      const x = ((v.x + 1) / 2) * size.width,
+        y = ((1 - v.y) / 2) * size.height
       const area = +(el.dataset.area ?? 0)
       if (area) {
         let pin = pinState.get(el)
@@ -1733,10 +2413,16 @@ function Projector() {
     const done: Placed[] = []
     for (const p of pins) {
       const { pin } = p
-      const free = (dy: number, air = 0) => done.every((q) => Math.abs(p.x - q.x) > (p.w + q.w) / 2 + air || Math.abs(p.y + dy - q.y) > (p.h + q.h) / 2 + air)
+      const free = (dy: number, air = 0) =>
+        done.every((q) => Math.abs(p.x - q.x) > (p.w + q.w) / 2 + air || Math.abs(p.y + dy - q.y) > (p.h + q.h) / 2 + air)
       // se queda donde está mientras quepa; para mudarse exige aire de sobra, y ya encogida
       // no se despliega hasta que la cámara se detiene
-      const n = !pin.tiny && free(pin.nudge * p.h) ? pin.nudge : pin.tiny && cam.quiet < 0.2 ? undefined : NUDGE.find((k) => free(k * p.h, pin.shown ? 10 : 0))
+      const n =
+        !pin.tiny && free(pin.nudge * p.h)
+          ? pin.nudge
+          : pin.tiny && cam.quiet < 0.2
+            ? undefined
+            : NUDGE.find((k) => free(k * p.h, pin.shown ? 10 : 0))
       const tiny = n === undefined
       if (tiny !== pin.tiny) p.el.classList.toggle('tiny', tiny)
       pin.tiny = tiny
@@ -1764,23 +2450,48 @@ function Overlay({ compact }: { compact: boolean }) {
   const it = view === '3d' && selection?.type === 'item' ? plan.items.find((i) => i.id === selection.id) : undefined
   const y = 1.3
   return (
-    <div className="scene-overlay" ref={(el) => { overlayRoot = el }}>
-      {labels && !compact && view === '3d' && rooms.filter((r) => r.type !== 'hall').map((r) => (
-        <div key={r.id} className="pin" data-x={r.cx} data-y={y} data-z={r.cy} data-area={r.area} style={{ display: 'none' }}>
-          <div className="room-pill" title={`${r.name} · ${fmtArea(r.area)}`}>
-            <b>{r.name}</b>
-            <span>{fmtArea(r.area)}</span>
-          </div>
-        </div>
-      ))}
+    <div
+      className="scene-overlay"
+      ref={(el) => {
+        overlayRoot = el
+      }}
+    >
+      {labels &&
+        !compact &&
+        view === '3d' &&
+        rooms
+          .filter((r) => r.type !== 'hall')
+          .map((r) => (
+            <div key={r.id} className="pin" data-x={r.cx} data-y={y} data-z={r.cy} data-area={r.area} style={{ display: 'none' }}>
+              <div className="room-pill" title={`${r.name} · ${fmtArea(r.area)}`}>
+                <b>{r.name}</b>
+                <span>{fmtArea(r.area)}</span>
+              </div>
+            </div>
+          ))}
       {it && (
-        <div key="bar" className="pin act" data-x={it.x} data-y={Math.max(it.h, groupOf(it.kind) === 'tv' ? it.h + 0.95 : it.h) + 0.5} data-z={it.y} style={{ display: 'none' }}>
+        <div
+          key="bar"
+          className="pin act"
+          data-x={it.x}
+          data-y={Math.max(it.h, groupOf(it.kind) === 'tv' ? it.h + 0.95 : it.h) + 0.5}
+          data-z={it.y}
+          style={{ display: 'none' }}
+        >
           <div className="item-bar">
             <span>{it.name}</span>
-            <button title="Girar -45°" onClick={() => useStore.getState().rotateSelected(-45)}><RotateCcw size={14} /></button>
-            <button title="Girar 45°" onClick={() => useStore.getState().rotateSelected(45)}><RotateCw size={14} /></button>
-            <button title="Duplicar" onClick={() => useStore.getState().duplicateSelected()}><Copy size={14} /></button>
-            <button title="Eliminar" onClick={() => useStore.getState().removeSelected()}><Trash2 size={14} /></button>
+            <button title="Girar -45°" onClick={() => useStore.getState().rotateSelected(-45)}>
+              <RotateCcw size={14} />
+            </button>
+            <button title="Girar 45°" onClick={() => useStore.getState().rotateSelected(45)}>
+              <RotateCw size={14} />
+            </button>
+            <button title="Duplicar" onClick={() => useStore.getState().duplicateSelected()}>
+              <Copy size={14} />
+            </button>
+            <button title="Eliminar" onClick={() => useStore.getState().removeSelected()}>
+              <Trash2 size={14} />
+            </button>
           </div>
         </div>
       )}
@@ -1813,7 +2524,10 @@ function OrbitRig({ controls, compact }: { controls: React.RefObject<any>; compa
     const area = freeArea(gl.domElement, compact)
     if (zoomOnly) {
       const tgt = cur ? cur.target.clone() : new THREE.Vector3()
-      const v = camera.position.clone().sub(tgt).multiplyScalar(camCmd.preset === 'zin' ? 0.78 : 1.28)
+      const v = camera.position
+        .clone()
+        .sub(tgt)
+        .multiplyScalar(camCmd.preset === 'zin' ? 0.78 : 1.28)
       return go(tgt.clone().add(v), tgt)
     }
     const presets: Record<string, [number, number, number]> = {
@@ -1849,11 +2563,14 @@ function OrbitRig({ controls, compact }: { controls: React.RefObject<any>; compa
     lastCmd.current = camCmd.n
     frame(zoom)
   }, [camCmd.n, view, compact, clean, backdrop])
-  useEffect(() => () => {
-    const cam = camera as THREE.PerspectiveCamera
-    cam.near = 0.1
-    cam.clearViewOffset()
-  }, [camera])
+  useEffect(
+    () => () => {
+      const cam = camera as THREE.PerspectiveCamera
+      cam.near = 0.1
+      cam.clearViewOffset()
+    },
+    [camera],
+  )
   // al cambiar el tamaño del lienzo (p. ej. al entrar o salir de la vista dividida) se vuelve a encuadrar
   const w0 = useRef({ w: size.width, h: size.height })
   useEffect(() => {
@@ -1892,7 +2609,9 @@ function OrbitRig({ controls, compact }: { controls: React.RefObject<any>; compa
       ref={controls}
       makeDefault
       onChange={() => wake(200)}
-      onStart={() => { goal.current = null }}
+      onStart={() => {
+        goal.current = null
+      }}
       enableDamping
       dampingFactor={0.12}
       maxPolarAngle={Math.PI / 2 - 0.04}
@@ -1908,7 +2627,8 @@ function solidSegments(plan: Plan): Seg[] {
   for (const w of plan.walls) {
     const L = wallLen(w)
     if (L < 0.02) continue
-    const ux = (w.b.x - w.a.x) / L, uy = (w.b.y - w.a.y) / L
+    const ux = (w.b.x - w.a.x) / L,
+      uy = (w.b.y - w.a.y) / L
     const gaps = plan.openings
       .filter((o) => o.wall === w.id && o.kind !== 'window')
       .map((o) => [o.pos - o.w / 2 + 0.04, o.pos + o.w / 2 - 0.04] as [number, number])
@@ -1945,10 +2665,12 @@ function WalkRig({ plan, rooms }: { plan: Plan; rooms: Room[] }) {
 
   const blocked = (x: number, y: number) => {
     for (const s of segs) {
-      const dx = s.bx - s.ax, dy = s.by - s.ay
+      const dx = s.bx - s.ax,
+        dy = s.by - s.ay
       const l2 = dx * dx + dy * dy
       const t = Math.max(0, Math.min(1, ((x - s.ax) * dx + (y - s.ay) * dy) / l2))
-      const px = s.ax + dx * t, py = s.ay + dy * t
+      const px = s.ax + dx * t,
+        py = s.ay + dy * t
       if (Math.hypot(x - px, y - py) < s.r + 0.2) return true
     }
     return false
@@ -2010,7 +2732,8 @@ function WalkRig({ plan, rooms }: { plan: Plan; rooms: Room[] }) {
     const el = gl.domElement
     const s = st.current
     let dragging = false
-    let lx = 0, ly = 0
+    let lx = 0,
+      ly = 0
     const stopTour = () => {
       if (tourRef.current) endTour()
     }
@@ -2034,7 +2757,8 @@ function WalkRig({ plan, rooms }: { plan: Plan; rooms: Room[] }) {
     }
     const pm = (e: PointerEvent) => {
       if (!dragging) return
-      const dx = e.clientX - lx, dy = e.clientY - ly
+      const dx = e.clientX - lx,
+        dy = e.clientY - ly
       if (Math.abs(dx) + Math.abs(dy) > 2) stopTour()
       wake()
       s.yaw += dx * 0.0035
@@ -2097,7 +2821,8 @@ function WalkRig({ plan, rooms }: { plan: Plan; rooms: Room[] }) {
       if (Math.abs(s.turn) > 0.004) s.yaw += s.turn * dt * 1.3
       if (Math.hypot(s.fwd, s.side) > 0.004) {
         const sp = (k.has('shift') ? 2.8 : 1.5) * dt
-        const cx = Math.cos(s.yaw), cy = Math.sin(s.yaw)
+        const cx = Math.cos(s.yaw),
+          cy = Math.sin(s.yaw)
         const mx = (cx * s.fwd - cy * s.side) * sp
         const my = (cy * s.fwd + cx * s.side) * sp
         if (!blocked(s.x + mx, s.y + my)) {
@@ -2149,8 +2874,10 @@ function SceneContent({ compact }: { compact: boolean }) {
     for (const w of plan.walls) {
       const L = wallLen(w)
       if (L < 0.02) continue
-      const mx = (w.a.x + w.b.x) / 2, my = (w.a.y + w.b.y) / 2
-      const nx = -(w.b.y - w.a.y) / L, ny = (w.b.x - w.a.x) / L
+      const mx = (w.a.x + w.b.x) / 2,
+        my = (w.a.y + w.b.y) / 2
+      const nx = -(w.b.y - w.a.y) / L,
+        ny = (w.b.x - w.a.x) / L
       const d = w.t / 2 + 0.25
       const inA = rooms.some((r) => pointInPoly({ x: mx + nx * d, y: my + ny * d }, r.poly))
       const inB = rooms.some((r) => pointInPoly({ x: mx - nx * d, y: my - ny * d }, r.poly))
@@ -2166,7 +2893,8 @@ function SceneContent({ compact }: { compact: boolean }) {
       const s = outSide.get(w.id)
       if (!s) continue
       const L = wallLen(w)
-      const nx = (-(w.b.y - w.a.y) / L) * s, ny = ((w.b.x - w.a.x) / L) * s
+      const nx = (-(w.b.y - w.a.y) / L) * s,
+        ny = ((w.b.x - w.a.x) / L) * s
       if (Math.abs(nx) > 0.8) out[w.id] = 'stone'
       else if (ny > 0.8 && doors.has(w.id) && L < 6) out[w.id] = 'board'
     }
@@ -2185,7 +2913,8 @@ function SceneContent({ compact }: { compact: boolean }) {
   baked.on = inside
   const bloom = useRef<any>(null)
   const sunDir = useMemo(() => {
-    const el = rad(TIME[scene.time].el), az = rad(scene.rotation)
+    const el = rad(TIME[scene.time].el),
+      az = rad(scene.rotation)
     return [Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)]
   }, [scene.time, scene.rotation])
   useEffect(() => {
@@ -2208,14 +2937,28 @@ function SceneContent({ compact }: { compact: boolean }) {
       <Floors rooms={rooms} floor={project.floor} />
       {view === 'walk' && <WetWalls plan={plan} rooms={rooms} />}
       {inside && scene.furniture && <Mirrors items={plan.items} rooms={rooms} />}
-      <Shell walls={plan.walls} openings={plan.openings} mode={wallMode} color={project.wallColor} center={center} palette={palette} doorsOpen={view !== 'exterior'} outSide={view === '3d' ? NO_OUT : outSide} glow={glow} clad={view === '3d' ? undefined : clad} canopy={view === 'exterior'} />
+      <Shell
+        walls={plan.walls}
+        openings={plan.openings}
+        mode={wallMode}
+        color={project.wallColor}
+        center={center}
+        palette={palette}
+        doorsOpen={view !== 'exterior'}
+        outSide={view === '3d' ? NO_OUT : outSide}
+        glow={glow}
+        clad={view === '3d' ? undefined : clad}
+        canopy={view === 'exterior'}
+      />
       {scene.furniture && <Furniture items={plan.items} palette={palette} interactive={view === '3d'} />}
       {scene.furniture &&
         plan.items.map((it) => {
           const selected = selection?.type === 'item' && selection.id === it.id
           const flag = view !== 'walk' && bad.has(it.id) ? 'bad' : ''
           const hl = highlight.includes(it.id)
-          return it.kind === 'plant' || selected || flag || hl ? <FurnMark key={it.id} it={it} selected={selected} flag={flag} hl={hl} interactive={view === '3d'} /> : null
+          return it.kind === 'plant' || selected || flag || hl ? (
+            <FurnMark key={it.id} it={it} selected={selected} flag={flag} hl={hl} interactive={view === '3d'} />
+          ) : null
         })}
       {scene.furniture && scene.decor !== false && view !== '3d' && <WallArt plan={plan} palette={palette} H={H} />}
       {view === 'walk' && <Fittings plan={plan} palette={palette} kitchen={scene.furniture} />}
@@ -2234,8 +2977,22 @@ function SceneContent({ compact }: { compact: boolean }) {
       )}
       {scene.quality && (
         <EffectComposer ref={composer} multisampling={4} enableNormalPass={false}>
-          <N8AO aoRadius={inside ? 0.26 : 0.55} distanceFalloff={inside ? 0.5 : 0.8} intensity={inside ? 1.5 : view === 'walk' ? 2.4 : 3} quality="medium" halfRes color="#1d1712" />
-          <Bloom ref={bloom} mipmapBlur intensity={TIME[scene.time].bloom * (view === 'exterior' ? 1 : 0.45)} luminanceThreshold={BLOOM_AT} luminanceSmoothing={0.3} radius={0.72} />
+          <N8AO
+            aoRadius={inside ? 0.26 : 0.55}
+            distanceFalloff={inside ? 0.5 : 0.8}
+            intensity={inside ? 1.5 : view === 'walk' ? 2.4 : 3}
+            quality="medium"
+            halfRes
+            color="#1d1712"
+          />
+          <Bloom
+            ref={bloom}
+            mipmapBlur
+            intensity={TIME[scene.time].bloom * (view === 'exterior' ? 1 : 0.45)}
+            luminanceThreshold={BLOOM_AT}
+            luminanceSmoothing={0.3}
+            radius={0.72}
+          />
           <Vignette eskil={false} offset={0.2} darkness={sky ? 0.42 : 0} />
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
         </EffectComposer>
@@ -2261,7 +3018,11 @@ export function Scene3D({ compact = false }: { compact?: boolean }) {
     useStore.getState().addItem(kind, q ? { x: snapTo(q.x, 0.05), y: snapTo(q.y, 0.05) } : undefined)
   }
   return (
-    <div className={`scene-wrap view-${seenView} time-${seenTime}${busy ? ' is-busy' : ''}`} onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
+    <div
+      className={`scene-wrap view-${seenView} time-${seenTime}${busy ? ' is-busy' : ''}`}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={onDrop}
+    >
       <Canvas
         shadows
         key={quality ? 'calidad' : 'ligero'}

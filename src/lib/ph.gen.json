@@ -2,101 +2,46 @@
   "tex": {
     "wood_floor": {
       "m": 2.4,
-      "maps": [
-        "diff",
-        "nor",
-        "rough"
-      ],
-      "mean": [
-        0.2165,
-        0.1167,
-        0.0549
-      ],
+      "maps": ["diff", "nor", "rough"],
+      "mean": [0.2165, 0.1167, 0.0549],
       "rough": 0.471
     },
     "laminate_floor_02": {
       "m": 2.4,
-      "maps": [
-        "diff",
-        "nor",
-        "rough"
-      ],
-      "mean": [
-        0.3294,
-        0.2176,
-        0.1262
-      ],
+      "maps": ["diff", "nor", "rough"],
+      "mean": [0.3294, 0.2176, 0.1262],
       "rough": 0.377
     },
     "marble_01": {
       "m": 2,
-      "maps": [
-        "diff",
-        "nor",
-        "rough"
-      ],
-      "mean": [
-        0.4438,
-        0.3373,
-        0.1951
-      ],
+      "maps": ["diff", "nor", "rough"],
+      "mean": [0.4438, 0.3373, 0.1951],
       "rough": 0.506
     },
     "concrete_wall_008": {
       "m": 3,
-      "maps": [
-        "diff",
-        "nor",
-        "rough"
-      ],
-      "mean": [
-        0.2664,
-        0.2364,
-        0.162
-      ],
+      "maps": ["diff", "nor", "rough"],
+      "mean": [0.2664, 0.2364, 0.162],
       "rough": 0.737
     },
     "painted_plaster_wall": {
       "m": 2.2,
-      "maps": [
-        "nor"
-      ]
+      "maps": ["nor"]
     },
     "leafy_grass": {
       "m": 2.6,
-      "maps": [
-        "diff",
-        "nor"
-      ],
-      "mean": [
-        0.3114,
-        0.2295,
-        0.1011
-      ]
+      "maps": ["diff", "nor"],
+      "mean": [0.3114, 0.2295, 0.1011]
     },
     "oak_veneer_01": {
       "m": 1.1,
-      "maps": [
-        "diff",
-        "nor"
-      ],
-      "mean": [
-        0.3583,
-        0.2099,
-        0.0971
-      ]
+      "maps": ["diff", "nor"],
+      "mean": [0.3583, 0.2099, 0.0971]
     },
     "rough_linen": {
       "m": 0.35,
-      "maps": [
-        "diff",
-        "nor"
-      ],
-      "mean": [
-        0.2847,
-        0.4082,
-        0.6141
-      ]
+      "maps": ["diff", "nor"],
+      "mean": [0.2847, 0.4082, 0.6141]
     }
   },
   "hdri": {

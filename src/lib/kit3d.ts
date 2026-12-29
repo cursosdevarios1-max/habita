@@ -73,7 +73,12 @@ function boxUv(m: THREE.Material, tile: number, grain: boolean) {
 }
 
 /** textura real que corresponde a cada relieve generado */
-const REAL: Record<DetailKind, TexId> = { stucco: 'painted_plaster_wall', concrete: 'concrete_wall_008', fabric: 'rough_linen', wood: 'oak_veneer_01' }
+const REAL: Record<DetailKind, TexId> = {
+  stucco: 'painted_plaster_wall',
+  concrete: 'concrete_wall_008',
+  fabric: 'rough_linen',
+  wood: 'oak_veneer_01',
+}
 const real = (m: THREE.MeshStandardMaterial, color: string, kind: DetailKind, size: number, bump: number) =>
   phMat(m, { id: REAL[kind], size, tint: color, bump: kind === 'stucco' ? bump * 1.6 : bump, turn: kind === 'wood' })
 
@@ -84,7 +89,14 @@ export function surfMat(color: string, rough: number, kind: DetailKind, metal = 
   let m = surfCache.get(key)
   if (!m) {
     const d = detailTexture(kind)
-    m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, map: d.map, normalMap: d.normal, normalScale: new THREE.Vector2(bump, bump) })
+    m = new THREE.MeshStandardMaterial({
+      color,
+      roughness: rough,
+      metalness: metal,
+      map: d.map,
+      normalMap: d.normal,
+      normalScale: new THREE.Vector2(bump, bump),
+    })
     boxUv(m, d.size, kind === 'wood')
     real(m, color, kind, d.size, bump)
     surfCache.set(key, m)
@@ -99,7 +111,14 @@ export function surfMatUv(color: string, rough: number, kind: DetailKind, metal 
   let m = surfUv.get(key)
   if (!m) {
     const d = detailTexture(kind)
-    m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, map: d.map, normalMap: d.normal, normalScale: new THREE.Vector2(bump, bump) })
+    m = new THREE.MeshStandardMaterial({
+      color,
+      roughness: rough,
+      metalness: metal,
+      map: d.map,
+      normalMap: d.normal,
+      normalScale: new THREE.Vector2(bump, bump),
+    })
     real(m, color, kind, d.size, bump)
     surfUv.set(key, m)
   }
@@ -186,7 +205,11 @@ export function floorMat(floor: string): { mat: THREE.MeshStandardMaterial; size
   let f = floors.get(floor)
   if (!f) {
     const t = floorTexture(floor)
-    const mat = new THREE.MeshStandardMaterial({ map: t.tex, normalMap: t.normal, roughness: floor.startsWith('marble') || floor === 'tile' ? 0.2 : floor.startsWith('concrete') ? 0.5 : 0.4 })
+    const mat = new THREE.MeshStandardMaterial({
+      map: t.tex,
+      normalMap: t.normal,
+      roughness: floor.startsWith('marble') || floor === 'tile' ? 0.2 : floor.startsWith('concrete') ? 0.5 : 0.4,
+    })
     const r = FLOOR_REAL[floor]
     if (r) phMat(mat, { ...r, size: t.size, tint: FLOORS.find((x) => x.id === floor)?.base })
     f = { mat, size: t.size }
@@ -202,7 +225,15 @@ let glass: THREE.MeshStandardMaterial | null = null
  */
 export function glassMat(): THREE.MeshStandardMaterial {
   if (glass) return glass
-  const m = new THREE.MeshStandardMaterial({ color: '#9fc0cc', roughness: 0.03, metalness: 0, transparent: true, opacity: 0.14, depthWrite: false, envMapIntensity: 0.9 })
+  const m = new THREE.MeshStandardMaterial({
+    color: '#9fc0cc',
+    roughness: 0.03,
+    metalness: 0,
+    transparent: true,
+    opacity: 0.14,
+    depthWrite: false,
+    envMapIntensity: 0.9,
+  })
   m.premultipliedAlpha = true
   m.onBeforeCompile = (sh) => {
     bakedShader(sh)
@@ -254,12 +285,18 @@ export function curtainFor(w: number, h: number, depth = 0.05): THREE.BufferGeom
 export function grow(poly: Vec2[], d: number): Vec2[] {
   const n = poly.length
   let area = 0
-  poly.forEach((p, i) => { const q = poly[(i + 1) % n]; area += p.x * q.y - q.x * p.y })
+  poly.forEach((p, i) => {
+    const q = poly[(i + 1) % n]
+    area += p.x * q.y - q.x * p.y
+  })
   const s = area > 0 ? 1 : -1
   return poly.map((p, i) => {
-    const a = poly[(i + n - 1) % n], b = poly[(i + 1) % n]
-    const l1 = Math.hypot(p.x - a.x, p.y - a.y) || 1, l2 = Math.hypot(b.x - p.x, b.y - p.y) || 1
-    const n1 = { x: ((p.y - a.y) / l1) * s, y: (-(p.x - a.x) / l1) * s }, n2 = { x: ((b.y - p.y) / l2) * s, y: (-(b.x - p.x) / l2) * s }
+    const a = poly[(i + n - 1) % n],
+      b = poly[(i + 1) % n]
+    const l1 = Math.hypot(p.x - a.x, p.y - a.y) || 1,
+      l2 = Math.hypot(b.x - p.x, b.y - p.y) || 1
+    const n1 = { x: ((p.y - a.y) / l1) * s, y: (-(p.x - a.x) / l1) * s },
+      n2 = { x: ((b.y - p.y) / l2) * s, y: (-(b.x - p.x) / l2) * s }
     const k = d / Math.max(0.35, 1 + n1.x * n2.x + n1.y * n2.y)
     return { x: p.x + (n1.x + n2.x) * k, y: p.y + (n1.y + n2.y) * k }
   })
@@ -292,8 +329,6 @@ export function flatGeometry(poly: Vec2[], y: number, up: boolean, uv = 1): THRE
   return g
 }
 
-
-
 /** caja con aristas redondeadas a tamaño real (no se escala, para no deformar el radio) */
 export function roundedBox(w: number, h: number, d: number, soft: boolean): THREE.BufferGeometry {
   const min = Math.min(w, h, d)
@@ -313,5 +348,15 @@ export function roundedBox(w: number, h: number, d: number, soft: boolean): THRE
 
 /** rectángulo horizontal con UV en metros */
 export function rectGeometry(x0: number, z0: number, x1: number, z1: number, y: number, uv = 1): THREE.BufferGeometry {
-  return flatGeometry([{ x: x0, y: z0 }, { x: x1, y: z0 }, { x: x1, y: z1 }, { x: x0, y: z1 }], y, true, uv)
+  return flatGeometry(
+    [
+      { x: x0, y: z0 },
+      { x: x1, y: z0 },
+      { x: x1, y: z1 },
+      { x: x0, y: z1 },
+    ],
+    y,
+    true,
+    uv,
+  )
 }

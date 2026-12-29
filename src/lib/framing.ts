@@ -6,7 +6,9 @@ export type Area = { x: number; y: number; w: number; h: number }
 /** hueco libre del lienzo entre los paneles, en px del propio lienzo */
 export function freeArea(canvas: HTMLElement, compact: boolean): Area {
   const c = canvas.getBoundingClientRect()
-  let l = c.left, r = c.right, t = c.top
+  let l = c.left,
+    r = c.right,
+    t = c.top
   const b = c.bottom
   if (!compact) {
     const seen = (sel: string) => {
@@ -14,7 +16,10 @@ export function freeArea(canvas: HTMLElement, compact: boolean): Area {
       const q = e?.getBoundingClientRect()
       return e && q && q.width > 0 && getComputedStyle(e).visibility !== 'hidden' ? q : null
     }
-    const L = seen('.editor .col-left'), R = seen('.editor .col-right'), T = seen('.editor .topbar'), Z = seen('.editor > .zoom-col')
+    const L = seen('.editor .col-left'),
+      R = seen('.editor .col-right'),
+      T = seen('.editor .topbar'),
+      Z = seen('.editor > .zoom-col')
     if (L) l = Math.max(l, L.right)
     if (Z && L) l = Math.max(l, Z.right)
     if (R) r = Math.min(r, R.left)
@@ -40,7 +45,13 @@ export function offsetTo(cam: THREE.PerspectiveCamera, W: number, H: number, a: 
  * Distancia y centro exactos para que todos los puntos quepan en el hueco, mirando desde `dir`.
  * Cada punto da una cota lineal por lado; la solución es directa, sin tanteo.
  */
-export function fitPoints(pts: THREE.Vector3[], dir: THREE.Vector3, fov: number, H: number, a: Area): { pos: THREE.Vector3; target: THREE.Vector3 } {
+export function fitPoints(
+  pts: THREE.Vector3[],
+  dir: THREE.Vector3,
+  fov: number,
+  H: number,
+  a: Area,
+): { pos: THREE.Vector3; target: THREE.Vector3 } {
   const f = dir.clone().normalize()
   const right = new THREE.Vector3(0, 1, 0).cross(f)
   if (right.lengthSq() < 1e-6) right.set(1, 0, 0)
@@ -48,12 +59,18 @@ export function fitPoints(pts: THREE.Vector3[], dir: THREE.Vector3, fov: number,
   const up = f.clone().cross(right)
   const c = new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3())
   const t = Math.tan((fov * Math.PI) / 360)
-  const tx = (t * a.w) / H, ty = (t * a.h) / H
-  let r0 = -1e9, l0 = -1e9, u0 = -1e9, d0 = -1e9
+  const tx = (t * a.w) / H,
+    ty = (t * a.h) / H
+  let r0 = -1e9,
+    l0 = -1e9,
+    u0 = -1e9,
+    d0 = -1e9
   const q = new THREE.Vector3()
   for (const p of pts) {
     q.subVectors(p, c)
-    const x = q.dot(right), y = q.dot(up), z = q.dot(f)
+    const x = q.dot(right),
+      y = q.dot(up),
+      z = q.dot(f)
     r0 = Math.max(r0, x + z * tx)
     l0 = Math.max(l0, -x + z * tx)
     u0 = Math.max(u0, y + z * ty)
@@ -68,7 +85,12 @@ export function fitPoints(pts: THREE.Vector3[], dir: THREE.Vector3, fov: number,
 export const framed: { pts: THREE.Vector3[]; area: Area | null } = { pts: [], area: null }
 
 /** cámara del render final: la misma toma, sin el espacio que ocupaban los paneles */
-export function shotCamera(cam: THREE.PerspectiveCamera, W: number, H: number, crop: boolean): { camera: THREE.PerspectiveCamera; aspect: number } {
+export function shotCamera(
+  cam: THREE.PerspectiveCamera,
+  W: number,
+  H: number,
+  crop: boolean,
+): { camera: THREE.PerspectiveCamera; aspect: number } {
   const out = cam.clone()
   if (!crop || !framed.area) {
     out.clearViewOffset()
@@ -77,11 +99,15 @@ export function shotCamera(cam: THREE.PerspectiveCamera, W: number, H: number, c
   const a = framed.area
   cam.updateMatrixWorld()
   const v = new THREE.Vector3()
-  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9
+  let x0 = 1e9,
+    x1 = -1e9,
+    y0 = 1e9,
+    y1 = -1e9
   for (const p of framed.pts) {
     v.copy(p).project(cam)
     if (v.z > 1) continue
-    const x = ((v.x + 1) / 2) * W, y = ((1 - v.y) / 2) * H
+    const x = ((v.x + 1) / 2) * W,
+      y = ((1 - v.y) / 2) * H
     x0 = Math.min(x0, x)
     x1 = Math.max(x1, x)
     y0 = Math.min(y0, y)
@@ -98,8 +124,10 @@ export function shotCamera(cam: THREE.PerspectiveCamera, W: number, H: number, c
     y0 = a.y
     y1 = a.y + a.h
   }
-  let w = (x1 - x0) * 1.12, h = (y1 - y0) * 1.16
-  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2
+  let w = (x1 - x0) * 1.12,
+    h = (y1 - y0) * 1.16
+  const cx = (x0 + x1) / 2,
+    cy = (y0 + y1) / 2
   // proporción de foto apaisada
   if (w / h < 1.5) w = h * 1.5
   else if (w / h > 1.78) h = w / 1.78

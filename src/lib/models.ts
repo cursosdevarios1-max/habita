@@ -2,7 +2,12 @@
 import type { ModelId } from './ph'
 
 /** box: se ajusta a la huella · plant: escala pareja por altura · hang: cuelga del techo */
-export type ModelSpec = { id: ModelId; fit: 'box' | 'plant' | 'hang'; turn?: number; /** piezas generadas que se conservan encima del modelo (por clave de material) */ keep?: readonly string[] }
+export type ModelSpec = {
+  id: ModelId
+  fit: 'box' | 'plant' | 'hang'
+  turn?: number
+  /** piezas generadas que se conservan encima del modelo (por clave de material) */ keep?: readonly string[]
+}
 
 const MODELS: Record<string, ModelSpec[]> = {
   armchair: [{ id: 'modern_arm_chair_01', fit: 'box' }],

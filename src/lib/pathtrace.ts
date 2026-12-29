@@ -10,7 +10,13 @@ import { bakeCut } from './cut'
 import { log } from './diag'
 import type { EnvSpec, LiveEnv } from './live'
 
-export type TraceProgress = { stage: 'building' | 'compiling' | 'rendering' | 'denoising' | 'done'; samples: number; of: number; seconds: number; /** ya hay una imagen limpia a la vista, aunque se siga afinando */ preview?: boolean }
+export type TraceProgress = {
+  stage: 'building' | 'compiling' | 'rendering' | 'denoising' | 'done'
+  samples: number
+  of: number
+  seconds: number
+  /** ya hay una imagen limpia a la vista, aunque se siga afinando */ preview?: boolean
+}
 export type TraceOptions = {
   canvas: HTMLCanvasElement
   /** aquí se copia cada versión limpia mientras debajo se sigue trazando */
@@ -40,18 +46,39 @@ export const canTrace = () => typeof navigator !== 'undefined' && 'gpu' in navig
 /** las mismas UV en metros que calcula el parche `boxUv` en el shader, escritas en la geometría */
 function bakeBoxUv(src: THREE.BufferGeometry, world: THREE.Matrix4, tile: number, grain: boolean): THREE.BufferGeometry {
   const g = src.clone()
-  const pos = g.attributes.position, nor = g.attributes.normal
+  const pos = g.attributes.position,
+    nor = g.attributes.normal
   const e = world.elements
-  const sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), sz = Math.hypot(e[8], e[9], e[10])
-  const ou = e[12] * 0.613 + e[13] * 0.371, ov = e[14] * 0.613 + e[13] * 0.371
+  const sx = Math.hypot(e[0], e[1], e[2]),
+    sy = Math.hypot(e[4], e[5], e[6]),
+    sz = Math.hypot(e[8], e[9], e[10])
+  const ou = e[12] * 0.613 + e[13] * 0.371,
+    ov = e[14] * 0.613 + e[13] * 0.371
   const uv = new Float32Array(pos.count * 2)
   for (let i = 0; i < pos.count; i++) {
-    const px = pos.getX(i) * sx, py = pos.getY(i) * sy, pz = pos.getZ(i) * sz
-    const nx = Math.abs(nor.getX(i)), ny = Math.abs(nor.getY(i)), nz = Math.abs(nor.getZ(i))
+    const px = pos.getX(i) * sx,
+      py = pos.getY(i) * sy,
+      pz = pos.getZ(i) * sz
+    const nx = Math.abs(nor.getX(i)),
+      ny = Math.abs(nor.getY(i)),
+      nz = Math.abs(nor.getZ(i))
     let u: number, v: number, du: number, dv: number
-    if (ny > nx && ny > nz) { u = px; v = pz; du = sx; dv = sz }
-    else if (nx > nz) { u = pz; v = py; du = sz; dv = sy }
-    else { u = px; v = py; du = sx; dv = sy }
+    if (ny > nx && ny > nz) {
+      u = px
+      v = pz
+      du = sx
+      dv = sz
+    } else if (nx > nz) {
+      u = pz
+      v = py
+      du = sz
+      dv = sy
+    } else {
+      u = px
+      v = py
+      du = sx
+      dv = sy
+    }
     if (grain && dv > du * 1.5) [u, v] = [v, u]
     uv[i * 2] = u / tile + ou
     uv[i * 2 + 1] = v / tile + ov
@@ -74,14 +101,30 @@ const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap',
  * compensa: con tan pocos rayos tocándolo, el reflejo queda como el de un vidrio real.
  */
 function glassMaterial(): THREE.MeshPhysicalMaterial {
-  return new THREE.MeshPhysicalMaterial({ color: '#f2f8f7', roughness: 0, metalness: 0, transmission: 1, ior: 2.4, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+  return new THREE.MeshPhysicalMaterial({
+    color: '#f2f8f7',
+    roughness: 0,
+    metalness: 0,
+    transmission: 1,
+    ior: 2.4,
+    transparent: true,
+    opacity: 0.22,
+    side: THREE.DoubleSide,
+  })
 }
 
 /** agua con volumen: refracta y se tiñe con la profundidad, así el fondo se ve a través */
 function waterMaterial(m: THREE.MeshStandardMaterial): THREE.MeshPhysicalMaterial {
   const o = new THREE.MeshPhysicalMaterial({
-    color: '#ffffff', roughness: 0.02, metalness: 0, transmission: 1, ior: 1.33,
-    thickness: 1, attenuationColor: new THREE.Color('#49c4d8'), attenuationDistance: 0.4, side: THREE.DoubleSide,
+    color: '#ffffff',
+    roughness: 0.02,
+    metalness: 0,
+    transmission: 1,
+    ior: 1.33,
+    thickness: 1,
+    attenuationColor: new THREE.Color('#49c4d8'),
+    attenuationDistance: 0.4,
+    side: THREE.DoubleSide,
   })
   if (m.normalMap) {
     if (m.normalMap.matrixAutoUpdate) m.normalMap.updateMatrix()
@@ -102,18 +145,22 @@ const HAZE = [4.2, 2.5, 10.5]
 function lawnMesh(src: THREE.Mesh): THREE.Mesh {
   const box = new THREE.Box3().setFromObject(src)
   const R = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2
-  const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2
+  const cx = (box.min.x + box.max.x) / 2,
+    cz = (box.min.z + box.max.z) / 2
   const g = new THREE.RingGeometry(0, 1, 128, 72)
   g.rotateX(-Math.PI / 2)
   const pos = g.attributes.position
   const col = new Float32Array(pos.count * 3)
   for (let i = 0; i < pos.count; i++) {
-    const x0 = pos.getX(i), z0 = pos.getZ(i)
+    const x0 = pos.getX(i),
+      z0 = pos.getZ(i)
     const t = Math.hypot(x0, z0)
     const k = t > 0 ? (R * t * t * t) / t : 0
-    const x = x0 * k, z = z0 * k
+    const x = x0 * k,
+      z = z0 * k
     pos.setXYZ(i, x, 0, z)
-    const wx = x + cx, wz = z + cz
+    const wx = x + cx,
+      wz = z + cz
     const a = 0.5 + 0.5 * Math.sin(wx * 0.23 + 1.3 * Math.sin(wz * 0.17)) * Math.cos(wz * 0.21 + 1.1 * Math.sin(wx * 0.13))
     const b = 0.5 + 0.5 * Math.sin(wx * 0.71 + 2.1) * Math.sin(wz * 0.63 + 0.7)
     const f = a * 0.7 + b * 0.3
@@ -159,7 +206,8 @@ function plainMaterial(m: THREE.MeshStandardMaterial): THREE.MeshStandardMateria
 }
 
 /** radio aparente del sol (algo mayor que el real, como con bruma ligera) y en cuántas luces se reparte */
-const SUN_SIZE = 0.012, SUN_PARTS = 7
+const SUN_SIZE = 0.012,
+  SUN_PARTS = 7
 const LAMP_PARTS = 3
 
 type Built = { scene: THREE.Scene; dispose: () => void; meshes: number; tris: number }
@@ -169,7 +217,8 @@ function buildScene(src: THREE.Scene, lampGain: number): Built {
   const mats = new Map<THREE.Material, THREE.MeshStandardMaterial>()
   const geos = new Map<THREE.BufferGeometry, THREE.BufferGeometry>()
   const own: THREE.BufferGeometry[] = []
-  let meshes = 0, tris = 0
+  let meshes = 0,
+    tris = 0
   src.updateMatrixWorld(true)
   src.traverseVisible((o) => {
     const mesh = o as THREE.Mesh
@@ -240,11 +289,16 @@ function buildScene(src: THREE.Scene, lampGain: number): Built {
       const to = new THREE.Vector3().setFromMatrixPosition(sun.target.matrixWorld)
       const dir = at.clone().sub(to)
       const R = dir.length() * SUN_SIZE
-      const u = new THREE.Vector3(0, 1, 0).cross(dir).normalize(), v = dir.clone().cross(u).normalize()
+      const u = new THREE.Vector3(0, 1, 0).cross(dir).normalize(),
+        v = dir.clone().cross(u).normalize()
       for (let i = 0; i < SUN_PARTS; i++) {
         const l = new THREE.DirectionalLight(sun.color, sun.intensity / SUN_PARTS)
-        const r = R * Math.sqrt((i + 0.5) / SUN_PARTS), t = i * 2.39996
-        l.position.copy(at).addScaledVector(u, r * Math.cos(t)).addScaledVector(v, r * Math.sin(t))
+        const r = R * Math.sqrt((i + 0.5) / SUN_PARTS),
+          t = i * 2.39996
+        l.position
+          .copy(at)
+          .addScaledVector(u, r * Math.cos(t))
+          .addScaledVector(v, r * Math.sin(t))
         l.target.position.copy(to)
         out.add(l, l.target)
       }
@@ -252,7 +306,11 @@ function buildScene(src: THREE.Scene, lampGain: number): Built {
     }
     // en el recorrido las lámparas ya van horneadas y no existen como luces: vienen anotadas en un objeto vacío
     const noted = o.userData.lamp as { color: string; intensity: number; distance: number; decay: number } | undefined
-    const lamp = (noted ? Object.assign(new THREE.PointLight(noted.color, noted.intensity, noted.distance, noted.decay), { matrixWorld: o.matrixWorld }) : o) as THREE.PointLight
+    const lamp = (
+      noted
+        ? Object.assign(new THREE.PointLight(noted.color, noted.intensity, noted.distance, noted.decay), { matrixWorld: o.matrixWorld })
+        : o
+    ) as THREE.PointLight
     if (lamp.isPointLight && lamp.intensity > 0) {
       for (let i = 0; i < LAMP_PARTS; i++) {
         const l = new THREE.PointLight(lamp.color, (lamp.intensity * lampGain) / LAMP_PARTS, lamp.distance, lamp.decay)
@@ -278,7 +336,8 @@ function buildScene(src: THREE.Scene, lampGain: number): Built {
 
 /** el entorno generado (degradado y paneles de luz) como imagen equirectangular HDR */
 function specEquirect(spec: EnvSpec, withPanels = true): THREE.DataTexture {
-  const W = 512, H = 256
+  const W = 512,
+    H = 256
   const data = new Uint16Array(W * H * 4)
   const [top, mid, hor, low] = spec.cols.map((c) => new THREE.Color(c))
   const panels = (withPanels ? spec.panels : []).map((p) => {
@@ -289,7 +348,9 @@ function specEquirect(spec: EnvSpec, withPanels = true): THREE.DataTexture {
     const up = n.clone().cross(right)
     return { n, right, up, d: at.length(), hw: p.w / 2, hh: p.h / 2, color: new THREE.Color(p.color).multiplyScalar(p.power) }
   })
-  const c = new THREE.Color(), dir = new THREE.Vector3(), hit = new THREE.Vector3()
+  const c = new THREE.Color(),
+    dir = new THREE.Vector3(),
+    hit = new THREE.Vector3()
   const one = THREE.DataUtils.toHalfFloat(1)
   for (let j = 0; j < H; j++) {
     const lat = ((j + 0.5) / H - 0.5) * Math.PI
@@ -304,7 +365,10 @@ function specEquirect(spec: EnvSpec, withPanels = true): THREE.DataTexture {
       for (const p of panels) {
         const cos = dir.dot(p.n)
         if (cos <= 0.01) continue
-        hit.copy(dir).multiplyScalar(p.d / cos).addScaledVector(p.n, -p.d)
+        hit
+          .copy(dir)
+          .multiplyScalar(p.d / cos)
+          .addScaledVector(p.n, -p.d)
         if (Math.abs(hit.dot(p.right)) <= p.hw && Math.abs(hit.dot(p.up)) <= p.hh) c.copy(p.color)
       }
       const k = (j * W + i) * 4
@@ -340,7 +404,8 @@ function studioFloor(scene: THREE.Scene, dark: boolean): () => void {
   const col = new Float32Array(pos.count * 3)
   const far = dark ? 0.14 : 0.9
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i)
+    const x = pos.getX(i),
+      z = pos.getZ(i)
     const t = Math.hypot(x, z)
     const r = R * t * t * t
     const k = t > 0 ? r / t : 0
@@ -349,7 +414,12 @@ function studioFloor(scene: THREE.Scene, dark: boolean): () => void {
     col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = f
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3))
-  const m = new THREE.MeshStandardMaterial({ color: dark ? '#2b2d34' : '#d9dce6', roughness: dark ? 0.4 : 0.7, metalness: 0, vertexColors: true })
+  const m = new THREE.MeshStandardMaterial({
+    color: dark ? '#2b2d34' : '#d9dce6',
+    roughness: dark ? 0.4 : 0.7,
+    metalness: 0,
+    vertexColors: true,
+  })
   const floor = new THREE.Mesh(g, m)
   floor.position.set((box.min.x + box.max.x) / 2, box.min.y - 0.002, (box.min.z + box.max.z) / 2)
   floor.updateMatrixWorld(true)
@@ -395,7 +465,8 @@ function applyEnv(scene: THREE.Scene, env: LiveEnv): () => void {
 export async function startTrace(o: TraceOptions): Promise<TraceHandle> {
   const t0 = performance.now()
   let preview = false
-  const report = (stage: TraceProgress['stage'], samples = 0) => o.onProgress({ stage, samples, of: o.samples, seconds: (performance.now() - t0) / 1000, preview })
+  const report = (stage: TraceProgress['stage'], samples = 0) =>
+    o.onProgress({ stage, samples, of: o.samples, seconds: (performance.now() - t0) / 1000, preview })
   report('building')
   const renderer = new THREE.WebGPURenderer({ canvas: o.canvas, antialias: false, alpha: false, trackTimestamp: true })
   await renderer.init()

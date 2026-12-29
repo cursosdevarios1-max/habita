@@ -17,7 +17,8 @@ export const snapTo = (x: number, step: number) => Math.round(x / step) * step
 export const rad = (deg: number) => (deg * Math.PI) / 180
 
 let counter = 0
-export const uid = (p = 'id') => `${p}_${Date.now().toString(36)}${(counter++).toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`
+export const uid = (p = 'id') =>
+  `${p}_${Date.now().toString(36)}${(counter++).toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`
 
 export const wallLen = (w: Wall) => dist(w.a, w.b)
 export const wallDir = (w: Wall) => norm(sub(w.b, w.a))
@@ -67,7 +68,8 @@ export function itemCorners(it: Item, inflate = 0): Vec2[] {
 export function pointInPoly(q: Vec2, poly: Vec2[]): boolean {
   let inside = false
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i], b = poly[j]
+    const a = poly[i],
+      b = poly[j]
     if (a.y > q.y !== b.y > q.y && q.x < ((b.x - a.x) * (q.y - a.y)) / (b.y - a.y) + a.x) inside = !inside
   }
   return inside
@@ -79,18 +81,39 @@ export function pointInItem(q: Vec2, it: Item, pad = 0): boolean {
   return Math.abs(dot(dq, u)) <= it.w / 2 + pad && Math.abs(dot(dq, f)) <= it.d / 2 + pad
 }
 
-export function planBounds(plan: Plan, pad = 0): { x0: number; y0: number; x1: number; y1: number; w: number; h: number; cx: number; cy: number } {
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
-  for (const w of plan.walls) for (const q of [w.a, w.b]) {
-    x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y)
-  }
+export function planBounds(
+  plan: Plan,
+  pad = 0,
+): { x0: number; y0: number; x1: number; y1: number; w: number; h: number; cx: number; cy: number } {
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity
+  for (const w of plan.walls)
+    for (const q of [w.a, w.b]) {
+      x0 = Math.min(x0, q.x)
+      y0 = Math.min(y0, q.y)
+      x1 = Math.max(x1, q.x)
+      y1 = Math.max(y1, q.y)
+    }
   if (!isFinite(x0)) {
     for (const it of plan.items) {
-      x0 = Math.min(x0, it.x - it.w); y0 = Math.min(y0, it.y - it.d); x1 = Math.max(x1, it.x + it.w); y1 = Math.max(y1, it.y + it.d)
+      x0 = Math.min(x0, it.x - it.w)
+      y0 = Math.min(y0, it.y - it.d)
+      x1 = Math.max(x1, it.x + it.w)
+      y1 = Math.max(y1, it.y + it.d)
     }
   }
-  if (!isFinite(x0)) { x0 = 0; y0 = 0; x1 = 6; y1 = 5 }
-  x0 -= pad; y0 -= pad; x1 += pad; y1 += pad
+  if (!isFinite(x0)) {
+    x0 = 0
+    y0 = 0
+    x1 = 6
+    y1 = 5
+  }
+  x0 -= pad
+  y0 -= pad
+  x1 += pad
+  y1 += pad
   return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 }
 }
 

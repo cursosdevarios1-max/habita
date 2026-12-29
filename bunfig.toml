@@ -3,7 +3,7 @@ printWidth = 140
 semi = false
 singleQuote = true
 # lo que genera wasm-pack y los recursos descargados se quedan como vienen
-ignorePatterns = ["src/engine/pkg/", "public/", "engine/Cargo.lock"]
+ignorePatterns = ["src/engine/pkg/", "public/", "engine/"]
 
 [lint]
 ignorePatterns = ["src/engine/pkg/", "public/"]

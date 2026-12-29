@@ -164,7 +164,10 @@ export const useStore = create<State>((set, get) => {
 
     setTheme: (theme) => {
       localStorage.setItem(LS_THEME, theme)
-      set((s) => ({ theme, scene: { ...s.scene, time: theme === 'dark' ? 'sunset' : 'day', backdrop: theme === 'dark' ? 'studio' : 'sky' } }))
+      set((s) => ({
+        theme,
+        scene: { ...s.scene, time: theme === 'dark' ? 'sunset' : 'day', backdrop: theme === 'dark' ? 'studio' : 'sky' },
+      }))
     },
     go: (screen) => set({ screen }),
     openProject: (p) => {
@@ -173,8 +176,18 @@ export const useStore = create<State>((set, get) => {
       const projects = exists ? get().projects : [p, ...get().projects]
       set({
         tp: { x: 0, y: 0, n: 0 }, // el salto del minimapa pertenece al plano anterior
-        project: p, ...d, projects, screen: 'editor', selection: null, past: [], future: [], tool: 'select',
-        view: p.plan.walls.length ? '3d' : 'plan', camCmd: { preset: 'iso', n: get().camCmd.n + 1 }, rightTab: 'design', saved: failed.size ? 'error' : 'ok',
+        project: p,
+        ...d,
+        projects,
+        screen: 'editor',
+        selection: null,
+        past: [],
+        future: [],
+        tool: 'select',
+        view: p.plan.walls.length ? '3d' : 'plan',
+        camCmd: { preset: 'iso', n: get().camCmd.n + 1 },
+        rightTab: 'design',
+        saved: failed.size ? 'error' : 'ok',
       })
       if (!exists) void get().saveNow()
     },
