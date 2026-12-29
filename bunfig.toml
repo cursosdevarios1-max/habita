@@ -17,3 +17,7 @@ ignorePatterns = ["src/engine/pkg/", "public/"]
 # valores iniciales de respaldo en las texturas
 "no-useless-assignment" = "off"
 "@typescript-eslint/no-explicit-any" = "off"
+
+[test]
+root = "tests"
+preload = ["./tests/setup.ts"]

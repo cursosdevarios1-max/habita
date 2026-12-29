@@ -25,7 +25,7 @@ Promise.all([loadProjects(), loadEngine()])
     console.error(e)
     root.render(
       <div className="boot-error">
-        No se pudo cargar el motor de Habita. Ejecuta <code>npm run engine</code> y recarga.
+        No se pudo cargar el motor de Habita. Ejecuta <code>bun run engine</code> y recarga.
       </div>,
     )
   })
