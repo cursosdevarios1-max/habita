@@ -1,0 +1,3 @@
+# instrucciones vectoriales en la versión web: el trazador prueba cuatro cajas de un golpe
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

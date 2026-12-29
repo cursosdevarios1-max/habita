@@ -1,0 +1,37 @@
+/* tslint:disable */
+/* eslint-disable */
+export const memory: WebAssembly.Memory;
+export const __wbg_baker_free: (a: number, b: number) => void;
+export const __wbg_meshes_free: (a: number, b: number) => void;
+export const arrange_json: (a: number, b: number) => [number, number];
+export const baker_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => [number, number, number];
+export const baker_probes: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+export const baker_set_charts: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+export const baker_set_light: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => void;
+export const baker_texels: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+export const clean_light: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
+export const detect_walls_json: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
+export const evaluate_json: (a: number, b: number) => [number, number];
+export const furniture_mesh: (a: number, b: number) => number;
+export const glaze_json: (a: number, b: number) => [number, number];
+export const house_json: (a: number, b: number) => [number, number];
+export const inscribed_json: (a: number, b: number) => [number, number];
+export const meshes_extras: (a: number) => [number, number];
+export const meshes_indices: (a: number, b: number) => [number, number];
+export const meshes_key: (a: number, b: number) => number;
+export const meshes_len: (a: number) => number;
+export const meshes_normals: (a: number, b: number) => [number, number];
+export const meshes_owners: (a: number, b: number) => [number, number];
+export const meshes_positions: (a: number, b: number) => [number, number];
+export const meshes_uvs: (a: number, b: number) => [number, number];
+export const normal_map: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+export const quad_json: (a: number, b: number) => [number, number];
+export const rooms_json: (a: number, b: number) => [number, number];
+export const shell_mesh: (a: number, b: number) => number;
+export const tour_json: (a: number, b: number) => [number, number];
+export const __wbindgen_externrefs: WebAssembly.Table;
+export const __wbindgen_malloc: (a: number, b: number) => number;
+export const __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
+export const __wbindgen_free: (a: number, b: number, c: number) => void;
+export const __externref_table_dealloc: (a: number) => void;
+export const __wbindgen_start: () => void;

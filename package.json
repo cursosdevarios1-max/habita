@@ -1,0 +1,38 @@
+{
+  "name": "habita",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "engine": "PATH=/opt/homebrew/opt/rustup/bin:$PATH RUSTFLAGS=\"-C target-feature=+simd128 --remap-path-prefix=$HOME=home\" wasm-pack build engine --target web --release --out-dir ../src/engine/pkg --no-pack && rm -f src/engine/pkg/.gitignore",
+    "dev": "vite",
+    "build": "npm run engine && vite build",
+    "preview": "vite preview",
+    "deploy": "sh tools/deploy.sh",
+    "typecheck": "tsc --noEmit",
+    "assets": "node tools/assets.mjs"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.0.0",
+    "@react-three/fiber": "^9.0.0",
+    "@react-three/postprocessing": "^3.2.2",
+    "lucide-react": "^0.460.0",
+    "oidn-webgpu": "0.6.2",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "0.187.0",
+    "three-gpu-pathtracer": "0.0.31",
+    "three-mesh-bvh": "0.10.1",
+    "zustand": "^5.0.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "0.187.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "sharp": "^0.35.6",
+    "typescript": "^5.6.0",
+    "vite": "^6.0.0"
+  }
+}

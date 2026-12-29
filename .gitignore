@@ -1,0 +1,13 @@
+node_modules
+dist
+engine/target
+.DS_Store
+logs
+tools/.cache
+.claude
+*.log
+*.local
+.env*
+# capturas de trabajo: solo se publican las del README
+capturas/*
+!capturas/v3-*.jpg
