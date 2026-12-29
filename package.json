@@ -2,15 +2,16 @@
   "name": "habita",
   "private": true,
   "version": "0.1.0",
+  "packageManager": "bun@1.5.0",
   "type": "module",
   "scripts": {
     "engine": "PATH=/opt/homebrew/opt/rustup/bin:$PATH RUSTFLAGS=\"-C target-feature=+simd128 --remap-path-prefix=$HOME=home\" wasm-pack build engine --target web --release --out-dir ../src/engine/pkg --no-pack && rm -f src/engine/pkg/.gitignore",
-    "dev": "vite",
-    "build": "npm run engine && vite build",
-    "preview": "vite preview",
+    "dev": "bunx --bun vite",
+    "build": "bun run engine && bunx --bun vite build",
+    "preview": "bunx --bun vite preview",
+    "verify": "sh tools/verify.sh",
     "deploy": "sh tools/deploy.sh",
-    "typecheck": "tsc --noEmit",
-    "assets": "node tools/assets.mjs"
+    "assets": "bun tools/assets.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.0.0",
@@ -27,12 +28,13 @@
   },
   "devDependencies": {
     "@gltf-transform/cli": "^4.5.1",
+    "@types/bun": "^1.5.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@types/three": "0.187.0",
-    "@vitejs/plugin-react": "^4.3.0",
+    "@vitejs/plugin-react": "6.4.0",
     "sharp": "^0.35.6",
-    "typescript": "^5.6.0",
-    "vite": "^6.0.0"
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
   }
 }

@@ -1761,7 +1761,6 @@ function Overlay({ compact }: { compact: boolean }) {
   const labels = useStore((s) => s.scene.labels)
   const selection = useStore((s) => s.selection)
   const plan = useStore((s) => s.project!.plan)
-  const H = plan.walls.reduce((m, w) => Math.max(m, w.h), 0) || 2.6
   const it = view === '3d' && selection?.type === 'item' ? plan.items.find((i) => i.id === selection.id) : undefined
   const y = 1.3
   return (

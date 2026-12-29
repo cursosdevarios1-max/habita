@@ -485,7 +485,7 @@ export async function startTrace(o: TraceOptions): Promise<TraceHandle> {
       built.dispose()
       freeFloor()
       freeEnv()
-      renderer.dispose()
+      void renderer.dispose()
     },
     // la imagen se acumula sin curva de tono: cambiar la exposición solo vuelve a pintarla
     setExposure: (v) => {

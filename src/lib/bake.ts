@@ -627,7 +627,10 @@ export class RoomLight {
           // la segunda vuelta parte de cero: ya conoce los rebotes que a la primera le faltaban
           if (r === 0) total = ptotal = 0
           round(r + 1)
-        } else this.idle = true, log('luz interior', { ms: this.stats.ms, puntos: n, triangulos: flags.length, preparar: Math.round(this.stats.prep) })
+        } else {
+          this.idle = true
+          log('luz interior', { ms: this.stats.ms, puntos: n, triangulos: flags.length, preparar: Math.round(this.stats.prep) })
+        }
       })))
     }
     probes(FIRST_PROBES, () => {

@@ -109,7 +109,7 @@ async function hdris(manifest) {
       lum[i] = data[i * 3] * 0.2126 + data[i * 3 + 1] * 0.7152 + data[i * 3 + 2] * 0.0722
       if (i < W * (H / 2) && lum[i] > max) max = lum[i]
     }
-    let sx = 0, sy = 0, sw = 0, cx = 0, cy = 0
+    let sy = 0, sw = 0, cx = 0, cy = 0
     for (let y = 0; y < H / 2; y++) {
       for (let x = 0; x < W; x++) {
         const l = lum[y * W + x]

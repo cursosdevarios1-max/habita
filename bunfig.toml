@@ -1,0 +1,19 @@
+[fmt]
+printWidth = 140
+semi = false
+singleQuote = true
+# lo que genera wasm-pack y los recursos descargados se quedan como vienen
+ignorePatterns = ["src/engine/pkg/", "public/", "engine/Cargo.lock"]
+
+[lint]
+ignorePatterns = ["src/engine/pkg/", "public/"]
+
+[lint.rules]
+# una promesa sin atender esconde fallas al guardar o al preparar el render
+"@typescript-eslint/no-floating-promises" = "error"
+# las listas de dependencias son más finas a propósito (plan.walls en vez de plan): así mover un mueble no
+# rehace muros, pisos ni jardín
+"react-hooks/exhaustive-deps" = "off"
+# valores iniciales de respaldo en las texturas
+"no-useless-assignment" = "off"
+"@typescript-eslint/no-explicit-any" = "off"

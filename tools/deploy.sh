@@ -6,8 +6,8 @@ url=$(git remote get-url origin)
 name=$(git config user.name)
 mail=$(git config user.email)
 rev=$(git rev-parse --short HEAD)
-npx tsc --noEmit
-npx vite build
+sh tools/verify.sh
+bunx --bun vite build
 if grep -rqa "$HOME" dist; then
   echo "La compilación contiene la ruta de tu carpeta personal; no se publica." >&2
   exit 1

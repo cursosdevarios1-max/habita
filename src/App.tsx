@@ -18,7 +18,7 @@ function Sidebar() {
       </button>
       <div className="side-nav">
         <button className={screen === 'home' ? 'on' : ''} onClick={() => (project ? closeProject() : go('home'))}><HomeIcon size={21} /><span>Inicio</span></button>
-        <button className={screen === 'wizard' ? 'on' : ''} onClick={() => { if (project) useStore.getState().saveNow(); go('wizard') }}><Plus size={21} /><span>Nuevo</span></button>
+        <button className={screen === 'wizard' ? 'on' : ''} onClick={() => { if (project) void useStore.getState().saveNow(); go('wizard') }}><Plus size={21} /><span>Nuevo</span></button>
         {project && <button className={screen === 'editor' ? 'on' : ''} onClick={() => go('editor')}><PencilRuler size={21} /><span>Editor</span></button>}
         {!project && <button onClick={() => { go('home'); setTimeout(() => document.getElementById('proyectos')?.scrollIntoView({ behavior: 'smooth' }), 50) }}><FolderOpen size={21} /><span>Proyectos</span></button>}
       </div>
@@ -64,7 +64,7 @@ export function App() {
     } else {
       // igual que la barra lateral: «Nuevo» conserva el proyecto abierto, «Inicio» lo guarda y lo cierra
       if (s.screen === 'wizard') {
-        if (st.project) st.saveNow()
+        if (st.project) void st.saveNow()
         st.go('wizard')
       } else if (st.project) st.closeProject()
       else st.go('home')

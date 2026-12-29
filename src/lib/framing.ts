@@ -6,7 +6,8 @@ export type Area = { x: number; y: number; w: number; h: number }
 /** hueco libre del lienzo entre los paneles, en px del propio lienzo */
 export function freeArea(canvas: HTMLElement, compact: boolean): Area {
   const c = canvas.getBoundingClientRect()
-  let l = c.left, r = c.right, t = c.top, b = c.bottom
+  let l = c.left, r = c.right, t = c.top
+  const b = c.bottom
   if (!compact) {
     const seen = (sel: string) => {
       const e = document.querySelector(sel)

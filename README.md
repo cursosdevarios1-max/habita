@@ -23,14 +23,24 @@ Los proyectos se guardan solo en tu navegador: no se envían a ningún servidor.
 
 ## Desarrollo
 
+Hace falta [Bun](https://bun.com) 1.5 o posterior.
+
 ```bash
-npm install
-npm run dev
+bun install
+bun run dev
 ```
 
-El motor (geometría, acomodo, calificación y luz) está en Rust, en `engine/`, y ya viene compilado en `src/engine/pkg`. Para recompilarlo hacen falta Rust y wasm-pack: `npm run engine`.
+| Comando | Qué hace |
+|---|---|
+| `bun check` | Revisa los tipos |
+| `bun lint` | Busca errores comunes |
+| `bun fmt` | Da formato al código |
+| `bun test` | Corre las pruebas de la web |
+| `bun run verify` | Todo lo anterior más las pruebas del motor, a la vez |
 
-`npm run deploy` compila y publica en GitHub Pages.
+El motor (geometría, acomodo, calificación y luz) está en Rust, en `engine/`, y ya viene compilado en `src/engine/pkg`. Para recompilarlo hacen falta Rust y wasm-pack: `bun run engine`.
+
+`bun run deploy` verifica, compila y publica en GitHub Pages.
 
 ## Recursos
 
