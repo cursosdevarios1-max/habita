@@ -2,6 +2,8 @@
 
 Diseña tu espacio en 3D desde el navegador: sube un plano, da las medidas o dibújalo, y acomoda los muebles mientras la app califica el diseño.
 
+**[Abrir Habita](https://cursosdevarios1-max.github.io/habita/)**
+
 ![Exterior con cielo](capturas/v3-exterior-con-cielo.jpg)
 
 | Sala y cocina | Recámara y baño |
